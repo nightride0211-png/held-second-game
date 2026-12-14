@@ -182,34 +182,31 @@ function drawIntentArrows(ctx, state) {
   intentLabels.length = 0;
   const commanders = state.enemies.filter((e) => e.alive && e.commander);
   const shown = (commanders.length ? commanders : state.enemies.filter((e) => e.alive)).slice(0, 3);
+  // Ground markers only: no arcs across faces; the panel lists intents.
   for (const e of shown) {
     if (!e.next) continue;
-    const from = tileCenter(e.x, e.y), to = tileCenter(e.next.x, e.next.y);
-    drawArrow(ctx, from.x, from.y - 14, to.x, to.y - 8, e.color, 5.5, false);
-    const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 38;
-    intentLabels.push({ text: `${e.short} ${e.next.verb}`, x: mx, y: my, color: e.color });
-    if (e.then) {
-      const then = tileCenter(e.then.x, e.then.y);
-      drawArrow(ctx, from.x, from.y + 12, then.x, then.y + 6, e.color, 3, true);
-    }
+    const to = tileCenter(e.next.x, e.next.y);
+    ctx.save(); ctx.strokeStyle = "#c1272d"; ctx.lineWidth = 3.5;
+    ctx.strokeRect(to.x - 20, to.y - 8, 40, 16); ctx.restore();
   }
-  // Frozen arrows hanging mid-air, with their lane drawn to the marked tile.
+  // Frozen arrows hanging high above heads, motion trail behind, no lane
+  // lines crossing figures.
   for (const p of state.projectiles) {
-    const c = tileCenter(p.x, p.y);
-    const end = tileCenter(Math.min(COLS - 1, Math.max(0, p.x + p.dx * 2)),
-      Math.min(ROWS - 1, Math.max(0, p.y + p.dy * 2)));
-    ctx.save(); ctx.strokeStyle = "rgba(193,39,45,.75)"; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
-    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(end.x, end.y); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(p.dy, p.dx));
-    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(14, 0); ctx.stroke();
-    ctx.fillStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(11, -6); ctx.lineTo(11, 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-30, -8); ctx.lineTo(-27, 0); ctx.lineTo(-30, 8); ctx.closePath(); ctx.fill();
+    const c = tileCenter(p.x, p.y), ay = c.y - 78;
+    ctx.save(); ctx.translate(c.x, ay); ctx.rotate(Math.atan2(p.dy, p.dx));
+    ctx.strokeStyle = "rgba(193,39,45,.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (const off of [-9, 0, 9]) {
+      ctx.beginPath(); ctx.moveTo(-58, off); ctx.lineTo(-40, off); ctx.stroke();
+    }
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); ctx.stroke();
+    ctx.fillStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(13, -7); ctx.lineTo(13, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(-36, -9); ctx.lineTo(-32, 0); ctx.lineTo(-36, 9); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (p.frozen) {
-      txt(ctx, "❄", c.x + 17, c.y - 17, 15, "#075985", "center");
+      txt(ctx, "\u2744", c.x + 20, ay - 20, 15, "#075985", "center");
       ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(c.x, c.y, 19, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c.x, ay, 22, 0, 7); ctx.stroke();
     }
   }
 }
@@ -469,7 +466,7 @@ export function drawFooter(ctx, state) {
 // ---- Isometric battlefield (FFT-style presentation, original art) ----
 // Diorama island: diamond tiles with real height, big chibi units standing
 // on them, highlighted move/attack tiles, frozen moment as focal action.
-const ISO = { cx: 345, cy: 112, hw: 41, hh: 23 };
+const ISO = { cx: 344, cy: 104, hw: 43, hh: 24 };
 function heightOf(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) return 0;
@@ -625,12 +622,12 @@ function drawIsoBell(ctx, state, bell) {
   ctx.fillStyle = bell.rung ? "#2a9d8f" : "#fff3c4"; ctx.fill();
   ctx.lineWidth = 3.5; ctx.strokeStyle = bell.rung ? "#14532d" : "#b45309"; ctx.stroke();
   drawShape(ctx, "bell", c.x, c.y - 42, 30, bell.rung ? "#ffffff" : "#d97706");
-  txt(ctx, bell.rung ? `BELL ${bell.n} ✓` : `BELL ${bell.n}`, c.x, c.y - 78, 12.5,
-    bell.rung ? "#14532d" : "#7c2d12", "center");
+  txt(ctx, bell.rung ? `${bell.n} ✓` : `${bell.n}`, c.x, c.y - 37, 15,
+    bell.rung ? "#ffffff" : "#7c2d12", "center");
 }
 function drawIsoUnit(ctx, state, unit) {
   const c = isoC(state, unit.x, unit.y);
-  const s = 1.1 + ((unit.x + unit.y) / 17) * 0.16;
+  const s = (1.1 + ((unit.x + unit.y) / 17) * 0.16) * 0.68;
   const hero = unit.kind === "hero";
   const isSel = unit.id === state.selectedId;
   const dark = shade(unit.color, .62), mid = unit.color, lite = shade(unit.color, 1.22);
@@ -961,59 +958,64 @@ function drawIsoBattle(ctx, state) {
   const cur = isoC(state, state.cursor.x, state.cursor.y);
   diamond(ctx, { x: cur.x, y: cur.y + 2 }, null, "#ffffff", 4);
   diamond(ctx, { x: cur.x, y: cur.y + 2 }, null, INK, 1.6);
-  // Intent arrows, commander to marked tile, raised to head height.
+  // Intent markers on the ground only: a red diamond on the marked tile
+  // and a dashed diamond where the commander steps next. No arcs across
+  // faces or labels; the right panel lists every intent in words.
   intentLabels.length = 0;
   const commanders = state.enemies.filter((e) => e.alive && e.commander);
   const shown = (commanders.length ? commanders : state.enemies.filter((e) => e.alive)).slice(0, 3);
-  // One focal intent arrow only (the bridge commander); long arcs across
-  // the whole board read as clutter. The panel lists every intent.
   for (const e of shown.slice(0, 1)) {
     if (!e.next) continue;
-    const from = isoC(state, e.x, e.y), to = isoC(state, e.next.x, e.next.y);
-    drawArrow(ctx, from.x, from.y - 58, to.x, to.y - 10, e.color, 4, false);
-    // No board intent labels: the right panel lists intents; labels piled up.
+    const to = isoC(state, e.next.x, e.next.y);
+    diamond(ctx, { x: to.x, y: to.y + 2 }, "rgba(193,39,45,.30)", "#c1272d", 3.5);
     if (e.then) {
       const then = isoC(state, e.then.x, e.then.y);
-      drawArrow(ctx, from.x, from.y - 38, then.x, then.y - 4, e.color, 2.2, true);
+      ctx.save(); ctx.setLineDash([7, 6]);
+      diamond(ctx, { x: then.x, y: then.y + 2 }, null, e.color, 2.5);
+      ctx.restore();
     }
   }
-  // Frozen arrows hanging mid-air over their lanes.
+  // Frozen arrows hanging high above every head, in open sky, with a
+  // motion trail behind them. No lane lines: nothing crosses a face,
+  // a name plate, or a label.
   for (const p of state.projectiles) {
-    const c = isoC(state, p.x, p.y);
-    const end = isoC(state, Math.min(COLS - 1, Math.max(0, p.x + p.dx * 2)),
-      Math.min(ROWS - 1, Math.max(0, p.y + p.dy * 2)));
-    ctx.save(); ctx.strokeStyle = "rgba(193,39,45,.8)"; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
-    ctx.beginPath(); ctx.moveTo(c.x, c.y - 48); ctx.lineTo(end.x, end.y - 8); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(c.x, c.y - 48); ctx.rotate(Math.atan2(p.dy, p.dx) * .6);
-    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); ctx.stroke();
+    const c = isoC(state, p.x, p.y), ay = c.y - 118;
+    ctx.save(); ctx.translate(c.x, ay); ctx.rotate(Math.atan2((p.dx + p.dy) * ISO.hh, (p.dx - p.dy) * ISO.hw));
+    ctx.strokeStyle = "rgba(193,39,45,.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (const off of [-10, 0, 10]) {
+      ctx.beginPath(); ctx.moveTo(-72, off); ctx.lineTo(-50, off); ctx.stroke();
+    }
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(20, 0); ctx.stroke();
     ctx.fillStyle = "#e5e7eb"; ctx.beginPath();
-    ctx.moveTo(28, 0); ctx.lineTo(13, -7); ctx.lineTo(13, 7); ctx.closePath(); ctx.fill();
+    ctx.moveTo(36, 0); ctx.lineTo(18, -8); ctx.lineTo(18, 8); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.fillStyle = RED; ctx.beginPath();
-    ctx.moveTo(-24, 0); ctx.lineTo(-36, -9); ctx.lineTo(-32, 0); ctx.lineTo(-36, 9);
+    ctx.moveTo(-30, 0); ctx.lineTo(-44, -10); ctx.lineTo(-39, 0); ctx.lineTo(-44, 10);
     ctx.closePath(); ctx.fill(); ctx.restore();
     if (p.frozen) {
-      txt(ctx, "❄", c.x + 20, c.y - 68, 17, "#075985", "center");
+      txt(ctx, "\u2744", c.x + 22, ay - 22, 17, "#075985", "center");
       ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(c.x, c.y - 48, 22, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c.x, ay, 23, 0, 7); ctx.stroke();
     }
   }
-  // Name+HP plates, overlay pass so nothing clips them.
+  // Name+HP plates above heads with a clear gap, so no text ever sits
+  // on a face. Minor foes get a slim HP bar above the head instead.
   for (const { u, at } of plates) {
     if (u.kind !== "hero" && !u.commander) {
-      // Minor foes get a slim HP bar instead of a name plate.
-      rr(ctx, at.x - 20, at.y + 6, 40, 7, 3); ctx.fillStyle = "rgba(23,35,59,.75)"; ctx.fill();
-      rr(ctx, at.x - 19, at.y + 7, 38 * Math.max(0, u.hp / u.maxHp), 5, 2);
+      rr(ctx, at.x - 20, at.headY - 16, 40, 7, 3); ctx.fillStyle = "rgba(23,35,59,.75)"; ctx.fill();
+      rr(ctx, at.x - 19, at.headY - 15, 38 * Math.max(0, u.hp / u.maxHp), 5, 2);
       ctx.fillStyle = "#a78bfa"; ctx.fill();
       continue;
     }
     const label = `${u.short} ${u.hp}`;
     ctx.font = "800 12px system-ui, sans-serif";
     const w = Math.max(50, ctx.measureText(label).width + 16);
-    rr(ctx, at.x - w / 2, at.y + 4, w, 16, 5);
+    const px = Math.max(48, Math.min(764, at.x));
+    rr(ctx, px - w / 2, at.headY - 24, w, 16, 5);
     ctx.fillStyle = u.kind === "hero" ? "#14532d" : "#5b21b6"; ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.5; ctx.stroke();
-    txt(ctx, label, at.x, at.y + 12.5, 12, "#ffffff", "center");
+    txt(ctx, label, px, at.headY - 15.5, 12, "#ffffff", "center");
   }
   drawIntentLabels(ctx);
 }

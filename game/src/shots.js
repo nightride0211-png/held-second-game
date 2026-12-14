@@ -13,7 +13,7 @@ function stageBattle(seed) {
   // Heroes west of the river, spread in a neat formation; MARA holds the
   // bridge's west end. Screen positions are spaced so nothing overlaps.
   place(s.heroes[0], 4, 3, 16);            // MARA at the bridge
-  place(s.heroes[1], 2, 6, 15);            // TOMAS, south-west bank
+  place(s.heroes[1], 3, 6, 15);            // TOMAS, south-west bank
   place(s.heroes[2], 2, 1, 12);            // INES, high ground north-west
   place(s.heroes[3], 0, 5, 19);            // PIOTR, shield up, far west
   place(s.heroes[4], 1, 3, 11);            // WREN, west field
@@ -47,11 +47,12 @@ function stageBattle(seed) {
   s.enemies[1].then = { x: 9, y: 1, verb: "STEPS TO" };
   s.enemies[2].next = { x: 2, y: 6, verb: "STRIKES" };
   s.enemies[2].then = { x: 7, y: 5, verb: "STEPS TO" };
-  // Arrows hanging frozen: one over the river, lanes to marked tiles.
+  // Arrows hanging frozen high in open sky over empty tiles, so no shaft,
+  // trail or ring ever crosses a face or a name plate.
   s.projectiles = [
-    { x: 5, y: 1, dx: 0, dy: 1, damage: 3, owner: s.enemies[1], ownerName: "Captain Odo Brine", color: "#5e548e", frozen: true, spent: false },
-    { x: 9, y: 3, dx: -1, dy: 0, damage: 3, owner: s.enemies[4], ownerName: "Court Archer", color: "#8c2f39", frozen: false, spent: false },
-    { x: 6, y: 5, dx: -1, dy: 0, damage: 3, owner: s.enemies[3], ownerName: "Court Archer", color: "#b23a2e", frozen: false, spent: false },
+    { x: 5, y: 0, dx: 0, dy: 1, damage: 3, owner: s.enemies[1], ownerName: "Captain Odo Brine", color: "#5e548e", frozen: true, spent: false },
+    { x: 7, y: 0, dx: -1, dy: 0, damage: 3, owner: s.enemies[4], ownerName: "Court Archer", color: "#8c2f39", frozen: true, spent: false },
+    { x: 9, y: 0, dx: -1, dy: 0, damage: 3, owner: s.enemies[3], ownerName: "Court Archer", color: "#b23a2e", frozen: true, spent: false },
   ];
   // Sparse edge props only, so the field stays neat: clear the random
   // scatter first, then one burning crate east of the river, a stall and
