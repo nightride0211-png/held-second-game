@@ -853,27 +853,23 @@ function drawIsoBackdrop(ctx) {
     ctx.beginPath(); ctx.moveTo(x - 4, 210 - h); ctx.lineTo(x + w / 2, 186 - h);
     ctx.lineTo(x + w + 4, 210 - h); ctx.closePath(); ctx.fill();
   }
-  // Island cliff under the tile field, fully inside the frame border
-  // with a clean margin on every side — nothing spills past the border.
-  // No blue band, no white scallops — the only water is the river on the map.
+  // Neat board base: the flat battlefield sits cleanly on the background
+  // with a soft shadow and ONE thin single-tone earth edge following the
+  // map shape. No layered brown cliff, no strata bands, no jagged stripes.
+  // Fully inside the frame border with a clean margin on every side.
+  // Soft shadow under the whole board diamond.
+  ctx.beginPath();
+  ctx.moveTo(351, 103); ctx.lineTo(769, 339); ctx.lineTo(465, 516); ctx.lineTo(47, 276);
+  ctx.closePath(); ctx.fillStyle = "rgba(70,90,60,.22)"; ctx.fill();
+  // Thin tidy side face along the two front edges only.
   ctx.beginPath();
   ctx.moveTo(47, 262); ctx.lineTo(465, 502); ctx.lineTo(769, 325);
-  ctx.lineTo(769, 508); ctx.lineTo(47, 508);
-  ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
-  ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
-  for (const off of [22, 44]) {
-    ctx.beginPath(); ctx.moveTo(47, 262 + off); ctx.lineTo(465, 502 + off * .25);
-    ctx.lineTo(769, 325 + off); ctx.stroke();
-  }
-  // Rock strata + grass lip so the bottom reads unmistakably as ground edge.
-  ctx.strokeStyle = "rgba(60,36,14,.45)"; ctx.lineWidth = 2.5;
-  for (const [y0, y1, y2] of [[440, 506, 432], [476, 510, 468]]) {
-    ctx.beginPath(); ctx.moveTo(47, y0); ctx.lineTo(465, y1);
-    ctx.lineTo(769, y2); ctx.stroke();
-  }
-  ctx.strokeStyle = "#5d8a3c"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(47, 262); ctx.lineTo(465, 502);
-  ctx.lineTo(769, 325); ctx.stroke();
+  ctx.lineTo(769, 339); ctx.lineTo(465, 516); ctx.lineTo(47, 276);
+  ctx.closePath(); ctx.fillStyle = "#9a6b3f"; ctx.fill();
+  // One clean outline tracing the board edge.
+  ctx.beginPath();
+  ctx.moveTo(47, 276); ctx.lineTo(465, 516); ctx.lineTo(769, 339);
+  ctx.strokeStyle = "#6e4a26"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
   // Clouds.
   ctx.fillStyle = "rgba(255,255,255,.85)";
   for (const [x, y] of [[150, 88], [520, 76], [712, 100]]) {
