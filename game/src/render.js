@@ -469,11 +469,13 @@ export function drawFooter(ctx, state) {
 // ---- Isometric battlefield (FFT-style presentation, original art) ----
 // Diorama island: diamond tiles with real height, big chibi units standing
 // on them, highlighted move/attack tiles, frozen moment as focal action.
-const ISO = { cx: 284, cy: 140, hw: 32, hh: 17 };
+const ISO = { cx: 288, cy: 142, hw: 33.5, hh: 20 };
 function heightOf(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) return 0;
   if (t.tide || t.t === "water") return 0;
+  if (t.t === "bridge") return 8;
+  if (t.t === "sand") return 3;
   if (t.t === "roof") return 30;
   if (t.t === "stall") return 16;
   if (t.t === "crate") return 14;
@@ -513,7 +515,9 @@ function drawIsoTile(ctx, state, tile, marks) {
   const h = heightOf(state, tile.x, tile.y) + 12;
   const checker = (tile.x + tile.y) % 2 === 0;
   let top, left, right;
-  if (tile.tide || tile.t === "water") { top = checker ? "#22a7b8" : "#1b93a6"; left = "#0d5a68"; right = "#0a4652"; }
+  if (tile.tide || tile.t === "water") { top = checker ? "#1fb9dc" : "#12a3c9"; left = "#0d6e8c"; right = "#0a5872"; }
+  else if (tile.t === "bridge") { top = "#b07a3e"; left = "#7c5525"; right = "#65431c"; }
+  else if (tile.t === "sand") { top = checker ? "#f0d69c" : "#e6c98a"; left = "#b08d4f"; right = "#94743e"; }
   else if (tile.t === "roof") { top = checker ? "#9a86c4" : "#8a74b6"; left = "#5d4c86"; right = "#4c3e70"; }
   else if (tile.t === "stall") { top = "#d9a05b"; left = "#96682f"; right = "#7c5525"; }
   else if (tile.t === "crate") { top = "#c98d4e"; left = "#8a5a28"; right = "#714a20"; }
@@ -529,8 +533,30 @@ function drawIsoTile(ctx, state, tile, marks) {
   ctx.closePath(); ctx.fillStyle = right; ctx.fill();
   diamond(ctx, c, top, "rgba(90,55,20,.45)", 1.2);
   if (tile.tide || tile.t === "water") {
-    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(c.x - 8, c.y + 2, 7, Math.PI, 0); ctx.arc(c.x + 8, c.y + 2, 7, Math.PI, 0); ctx.stroke();
+    // Bright flow streaks running down-river (screen down-left), white foam.
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (const off of [-14, 0, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(c.x + off + 10, c.y - 9);
+      ctx.quadraticCurveTo(c.x + off, c.y, c.x + off - 10, c.y + 9);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(186,240,255,.9)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(c.x, c.y + 3, 9, Math.PI, 0); ctx.stroke();
+  } else if (tile.t === "bridge") {
+    // Plank deck across the river + two rails.
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 2.2;
+    for (const off of [-18, -6, 6, 18]) {
+      ctx.beginPath(); ctx.moveTo(c.x + off - 8, c.y - 4); ctx.lineTo(c.x + off + 8, c.y + 4); ctx.stroke();
+    }
+    ctx.strokeStyle = "#6e451f"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(c.x - 30, c.y - 16); ctx.lineTo(c.x + 30, c.y + 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x - 30, c.y + 2); ctx.lineTo(c.x + 30, c.y + 32); ctx.stroke();
+  } else if (tile.t === "sand") {
+    ctx.fillStyle = "rgba(160,120,60,.55)";
+    for (const [dx, dy] of [[-14, 2], [2, -5], [15, 5]]) {
+      ctx.beginPath(); ctx.arc(c.x + dx, c.y + dy, 2.2, 0, 7); ctx.fill();
+    }
   } else if (tile.t === "roof") {
     ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(c.x - 18, c.y - 5); ctx.lineTo(c.x + 18, c.y + 5);
@@ -541,7 +567,7 @@ function drawIsoTile(ctx, state, tile, marks) {
   }
   // Highlights: move (teal), threatened (red/orange), threat-view safe tint.
   const key = tile.x + "," + tile.y;
-  if (marks.move.has(key)) diamond(ctx, c, "rgba(45,212,191,.4)", "#99f6e4", 2.5);
+  if (marks.move.has(key)) diamond(ctx, c, "rgba(45,212,191,.26)", "#99f6e4", 2.2);
   const th = marks.threat.get(key);
   if (th) {
     diamond(ctx, c, th === "NEXT" ? "rgba(220,38,38,.55)" : "rgba(249,115,22,.45)",
@@ -603,7 +629,7 @@ function drawIsoBell(ctx, state, bell) {
 }
 function drawIsoUnit(ctx, state, unit) {
   const c = isoC(state, unit.x, unit.y);
-  const s = 1.1 + ((unit.x + unit.y) / 17) * 0.2;
+  const s = 0.94 + ((unit.x + unit.y) / 17) * 0.14;
   const hero = unit.kind === "hero";
   const isSel = unit.id === state.selectedId;
   // Shadow + selection diamond on the tile.
@@ -685,12 +711,13 @@ function drawIsoBackdrop(ctx) {
   const sun = ctx.createRadialGradient(96, 84, 8, 96, 84, 240);
   sun.addColorStop(0, "rgba(255,214,90,.95)"); sun.addColorStop(1, "rgba(255,214,90,0)");
   ctx.fillStyle = sun; ctx.fillRect(12, 54, 480, 320);
-  // Distant harbour skyline + bell towers behind the diorama.
-  ctx.fillStyle = "rgba(14,90,104,.35)";
-  for (const [x, h, w] of [[30, 74, 44], [86, 108, 38], [470, 92, 42], [528, 128, 40], [584, 80, 46]]) {
-    ctx.fillRect(x, 250 - h, w, h);
-    ctx.beginPath(); ctx.moveTo(x - 4, 250 - h); ctx.lineTo(x + w / 2, 222 - h);
-    ctx.lineTo(x + w + 4, 250 - h); ctx.closePath(); ctx.fill();
+  // Distant harbour skyline + bell towers behind the diorama (kept low/small
+  // so the enlarged map fills the frame).
+  ctx.fillStyle = "rgba(14,90,104,.28)";
+  for (const [x, h, w] of [[24, 52, 40], [72, 76, 34], [540, 64, 38], [590, 88, 36]]) {
+    ctx.fillRect(x, 210 - h, w, h);
+    ctx.beginPath(); ctx.moveTo(x - 4, 210 - h); ctx.lineTo(x + w / 2, 186 - h);
+    ctx.lineTo(x + w + 4, 210 - h); ctx.closePath(); ctx.fill();
   }
   // Sea in front, below the island cliff.
   const sea = ctx.createLinearGradient(0, 448, 0, 526);
@@ -701,15 +728,15 @@ function drawIsoBackdrop(ctx) {
     const wx = 44 + i * 72, wy = 472 + (i % 3) * 16;
     ctx.beginPath(); ctx.arc(wx, wy, 13, Math.PI, 0); ctx.arc(wx + 28, wy, 13, Math.PI, 0); ctx.stroke();
   }
-  // Island cliff under the tile field.
+  // Island cliff under the enlarged tile field, edge to edge.
   ctx.beginPath();
-  ctx.moveTo(28, 262); ctx.lineTo(380, 452); ctx.lineTo(636, 308);
-  ctx.lineTo(636, 470); ctx.lineTo(380, 512); ctx.lineTo(28, 452);
+  ctx.moveTo(18, 292); ctx.lineTo(389, 492); ctx.lineTo(652, 352);
+  ctx.lineTo(652, 478); ctx.lineTo(389, 520); ctx.lineTo(18, 462);
   ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
   ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
-  for (const off of [26, 52]) {
-    ctx.beginPath(); ctx.moveTo(28, 262 + off); ctx.lineTo(380, 452 + off * .7);
-    ctx.lineTo(636, 308 + off); ctx.stroke();
+  for (const off of [24, 48]) {
+    ctx.beginPath(); ctx.moveTo(18, 292 + off); ctx.lineTo(389, 492 + off * .55);
+    ctx.lineTo(652, 352 + off); ctx.stroke();
   }
   // Front sea strip laps over the cliff base.
   const sea2 = ctx.createLinearGradient(0, 472, 0, 526);
@@ -768,15 +795,16 @@ function drawIsoBattle(ctx, state) {
   intentLabels.length = 0;
   const commanders = state.enemies.filter((e) => e.alive && e.commander);
   const shown = (commanders.length ? commanders : state.enemies.filter((e) => e.alive)).slice(0, 3);
-  for (const e of shown) {
+  // One focal intent arrow only (the bridge commander); long arcs across
+  // the whole board read as clutter. The panel lists every intent.
+  for (const e of shown.slice(0, 1)) {
     if (!e.next) continue;
     const from = isoC(state, e.x, e.y), to = isoC(state, e.next.x, e.next.y);
-    drawArrow(ctx, from.x, from.y - 62, to.x, to.y - 10, e.color, 5.5, false);
-    intentLabels.push({ text: `${e.short} ${e.next.verb}`,
-      x: (from.x + to.x) / 2, y: Math.min(from.y - 62, to.y - 10) - 34, color: e.color });
+    drawArrow(ctx, from.x, from.y - 58, to.x, to.y - 10, e.color, 4, false);
+    // No board intent labels: the right panel lists intents; labels piled up.
     if (e.then) {
       const then = isoC(state, e.then.x, e.then.y);
-      drawArrow(ctx, from.x, from.y - 40, then.x, then.y - 4, e.color, 3, true);
+      drawArrow(ctx, from.x, from.y - 38, then.x, then.y - 4, e.color, 2.2, true);
     }
   }
   // Frozen arrows hanging mid-air over their lanes.

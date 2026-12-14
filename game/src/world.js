@@ -29,8 +29,11 @@ export function newGame(missionId = 0, seedOverride = null) {
   const rand = seededRandom(seedOverride ?? mission.seed);
   const terrain = [];
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    // A river splits the field west/east; one plank bridge crosses it.
     let t = "pier";
     if (y === ROWS - 1) t = "water";
+    else if (x === 5) t = y === 3 ? "bridge" : "water";
+    else if (x === 4 || x === 6) t = "sand";
     else if (rand() < 0.09) t = "crate";
     else if (rand() < 0.07) t = "roof";
     else if (rand() < 0.06) t = "stall";
@@ -60,7 +63,7 @@ export function newGame(missionId = 0, seedOverride = null) {
     const u = makeUnit("enemy", spec, foeSpots[i][0], foeSpots[i][1]);
     state.enemies.push(u);
   }
-  const bellSpots = [[0, 0], [5, 0], [9, 0], [10, 0]];
+  const bellSpots = [[0, 0], [3, 0], [8, 0], [10, 0]];
   for (let i = 0; i < mission.bells; i++) {
     state.bells.push({ x: bellSpots[i][0], y: bellSpots[i][1], rung: false, n: i + 1 });
   }
@@ -87,7 +90,7 @@ export function moveTiles(state, unit) {
       const x = cur.x + dx, y = cur.y + dy;
       if (!inGrid(x, y) || seen.has(key(x, y))) continue;
       const t = tileAt(state, x, y);
-      if (t.t === "crate" || t.t === "stall" || t.tide) continue;
+      if (t.t === "crate" || t.t === "stall" || t.t === "water" || t.tide) continue;
       if (unitAt(state, x, y)) continue;
       seen.set(key(x, y), cur.d + 1);
       queue.push({ x, y, d: cur.d + 1 });
@@ -131,7 +134,7 @@ function stepToward(state, unit, target) {
     const x = unit.x + dx, y = unit.y + dy;
     if (!inGrid(x, y)) continue;
     const t = tileAt(state, x, y);
-    if (t.t === "crate" || t.t === "stall" || t.tide) continue;
+    if (t.t === "crate" || t.t === "stall" || t.t === "water" || t.tide) continue;
     const occ = unitAt(state, x, y);
     if (occ && occ.id !== unit.id) continue;
     const d = Math.abs(x - target.x) + Math.abs(y - target.y);
