@@ -433,7 +433,10 @@ export function drawFooter(ctx, state) {
 // ---- Isometric battlefield (FFT-style presentation, original art) ----
 // Diorama island: diamond tiles with real height, big chibi units standing
 // on them, highlighted move/attack tiles, frozen moment as focal action.
-const ISO = { cx: 340, cy: 100, hw: 45, hh: 25 };
+// Board contained fully inside its frame border (x 12..804, y 54..526):
+// extents cx-8hw..cx+11hw = 47..769, top vertex cy-hh = 89, bottom
+// vertex + extrusion ~508 — a clean margin on all four sides, FFT-style.
+const ISO = { cx: 351, cy: 110, hw: 38, hh: 21 };
 function heightOf(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) return 0;
@@ -594,7 +597,7 @@ function drawIsoBell(ctx, state, bell) {
 }
 function drawIsoUnit(ctx, state, unit) {
   const c = isoC(state, unit.x, unit.y);
-  const s = (1.1 + ((unit.x + unit.y) / 17) * 0.16) * 0.58;
+  const s = (1.1 + ((unit.x + unit.y) / 17) * 0.16) * 0.52;
   const hero = unit.kind === "hero";
   const isSel = unit.id === state.selectedId;
   const dark = shade(unit.color, .62), mid = unit.color, lite = shade(unit.color, 1.22);
@@ -850,30 +853,27 @@ function drawIsoBackdrop(ctx) {
     ctx.beginPath(); ctx.moveTo(x - 4, 210 - h); ctx.lineTo(x + w / 2, 186 - h);
     ctx.lineTo(x + w + 4, 210 - h); ctx.closePath(); ctx.fill();
   }
-  // Earth base: the battlefield ground/cliff runs to the frame bottom.
+  // Island cliff under the tile field, fully inside the frame border
+  // with a clean margin on every side — nothing spills past the border.
   // No blue band, no white scallops — the only water is the river on the map.
-  const earth = ctx.createLinearGradient(0, 300, 0, 526);
-  earth.addColorStop(0, "#a9743f"); earth.addColorStop(1, "#6e4520");
-  ctx.fillStyle = earth; ctx.fillRect(12, 320, 792, 206);
-  // Island cliff under the enlarged tile field, edge to edge, to the bottom.
   ctx.beginPath();
-  ctx.moveTo(18, 290); ctx.lineTo(468, 516); ctx.lineTo(798, 358);
-  ctx.lineTo(798, 526); ctx.lineTo(18, 526);
+  ctx.moveTo(47, 262); ctx.lineTo(465, 502); ctx.lineTo(769, 325);
+  ctx.lineTo(769, 508); ctx.lineTo(47, 508);
   ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
   ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
-  for (const off of [24, 48]) {
-    ctx.beginPath(); ctx.moveTo(18, 290 + off); ctx.lineTo(468, 516 + off * .3);
-    ctx.lineTo(798, 358 + off); ctx.stroke();
+  for (const off of [22, 44]) {
+    ctx.beginPath(); ctx.moveTo(47, 262 + off); ctx.lineTo(465, 502 + off * .25);
+    ctx.lineTo(769, 325 + off); ctx.stroke();
   }
   // Rock strata + grass lip so the bottom reads unmistakably as ground edge.
   ctx.strokeStyle = "rgba(60,36,14,.45)"; ctx.lineWidth = 2.5;
-  for (const [y0, y1, y2] of [[462, 520, 452], [496, 526, 488]]) {
-    ctx.beginPath(); ctx.moveTo(18, y0); ctx.lineTo(468, y1);
-    ctx.lineTo(798, y2); ctx.stroke();
+  for (const [y0, y1, y2] of [[440, 506, 432], [476, 510, 468]]) {
+    ctx.beginPath(); ctx.moveTo(47, y0); ctx.lineTo(465, y1);
+    ctx.lineTo(769, y2); ctx.stroke();
   }
   ctx.strokeStyle = "#5d8a3c"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(18, 290); ctx.lineTo(468, 516);
-  ctx.lineTo(798, 358); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(47, 262); ctx.lineTo(465, 502);
+  ctx.lineTo(769, 325); ctx.stroke();
   // Clouds.
   ctx.fillStyle = "rgba(255,255,255,.85)";
   for (const [x, y] of [[150, 88], [520, 76], [712, 100]]) {
@@ -887,6 +887,10 @@ function drawIsoBackdrop(ctx) {
 }
 function drawIsoBattle(ctx, state) {
   drawIsoBackdrop(ctx);
+  // Hard guarantee: no tile, river, tree, unit or label can cross the
+  // board frame border — everything battle-drawn is clipped inside it.
+  ctx.save();
+  rr(ctx, 16, 58, 784, 464, 12); ctx.clip();
   const hero = selected(state);
   const marks = { move: new Set(), threat: new Map() };
   if (hero && state.mode === "battle") {
@@ -964,6 +968,7 @@ function drawIsoBattle(ctx, state) {
     txt(ctx, label, px, at.headY - 15.5, 12, "#ffffff", "center");
   }
   drawIntentLabels(ctx);
+  ctx.restore();
 }
 
 export function renderBattle(ctx, state) {
