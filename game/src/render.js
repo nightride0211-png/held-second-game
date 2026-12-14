@@ -97,7 +97,7 @@ function drawTerrain(ctx, state) {
       for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(px, py + i * 14); ctx.lineTo(px + t, py + i * 14); ctx.stroke(); }
     } else {
       ctx.fillStyle = checker ? "#f4cf8e" : "#eab676"; ctx.fillRect(px, py, t, t);
-      ctx.strokeStyle = "rgba(146,96,42,.35)"; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(46,90,32,.4)"; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(px, py + t / 2); ctx.lineTo(px + t, py + t / 2); ctx.stroke();
     }
     ctx.strokeStyle = "rgba(23,35,59,.28)"; ctx.lineWidth = 1.5; ctx.strokeRect(px, py, t, t);
@@ -219,8 +219,8 @@ function drawIntentLabels(ctx) {
   for (const l of intentLabels) {
     ctx.font = "800 11.5px system-ui, sans-serif";
     const w = ctx.measureText(l.text).width + 16;
-    const bx = Math.max(BOARD.x + 2, Math.min(BOARD.x + COLS * BOARD.tile - w - 2, l.x - w / 2));
-    const by = Math.max(BOARD.y + 2, l.y - 10);
+    const bx = Math.max(16, Math.min(640 - w, l.x - w / 2));
+    const by = Math.max(58, l.y - 10);
     rr(ctx, bx, by, w, 20, 6); ctx.fillStyle = l.color; ctx.fill();
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
     txt(ctx, l.text, bx + w / 2, by + 10.5, 11.5, "#ffffff", "center");
@@ -466,27 +466,364 @@ export function drawFooter(ctx, state) {
     W - 16, 706, 13.5, "#14532d", "right");
 }
 
+// ---- Isometric battlefield (FFT-style presentation, original art) ----
+// Diorama island: diamond tiles with real height, big chibi units standing
+// on them, highlighted move/attack tiles, frozen moment as focal action.
+const ISO = { cx: 284, cy: 140, hw: 32, hh: 17 };
+function heightOf(state, x, y) {
+  const t = tileAt(state, x, y);
+  if (!t) return 0;
+  if (t.tide || t.t === "water") return 0;
+  if (t.t === "roof") return 30;
+  if (t.t === "stall") return 16;
+  if (t.t === "crate") return 14;
+  return ((x + 2 * y) % 3) * 7;
+}
+function isoC(state, x, y) {
+  return {
+    x: ISO.cx + (x - y) * ISO.hw,
+    y: ISO.cy + (x + y) * ISO.hh - heightOf(state, x, y),
+  };
+}
+export function isoPick(state, px, py) {
+  let best = null, bestD = 1e9;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const c = isoC(state, x, y);
+    const d = Math.abs(px - c.x) / ISO.hw + Math.abs(py - c.y) / ISO.hh;
+    if (d < bestD) { bestD = d; best = { x, y }; }
+  }
+  return bestD <= 1.6 ? best : null;
+}
+function diamond(ctx, c, fill, stroke, lw) {
+  ctx.beginPath();
+  ctx.moveTo(c.x, c.y - ISO.hh); ctx.lineTo(c.x + ISO.hw, c.y);
+  ctx.lineTo(c.x, c.y + ISO.hh); ctx.lineTo(c.x - ISO.hw, c.y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, ((n >> 16) & 255) * f), g = Math.min(255, ((n >> 8) & 255) * f),
+    b = Math.min(255, (n & 255) * f);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+function drawIsoTile(ctx, state, tile, marks) {
+  const c = isoC(state, tile.x, tile.y);
+  const h = heightOf(state, tile.x, tile.y) + 12;
+  const checker = (tile.x + tile.y) % 2 === 0;
+  let top, left, right;
+  if (tile.tide || tile.t === "water") { top = checker ? "#22a7b8" : "#1b93a6"; left = "#0d5a68"; right = "#0a4652"; }
+  else if (tile.t === "roof") { top = checker ? "#9a86c4" : "#8a74b6"; left = "#5d4c86"; right = "#4c3e70"; }
+  else if (tile.t === "stall") { top = "#d9a05b"; left = "#96682f"; right = "#7c5525"; }
+  else if (tile.t === "crate") { top = "#c98d4e"; left = "#8a5a28"; right = "#714a20"; }
+  else { top = checker ? "#86b95e" : "#74a94f"; left = "#8a5a34"; right = "#714a28"; }
+  // Side faces (extruded block), then the top diamond.
+  ctx.beginPath();
+  ctx.moveTo(c.x - ISO.hw, c.y); ctx.lineTo(c.x, c.y + ISO.hh);
+  ctx.lineTo(c.x, c.y + ISO.hh + h); ctx.lineTo(c.x - ISO.hw, c.y + h);
+  ctx.closePath(); ctx.fillStyle = left; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(c.x + ISO.hw, c.y); ctx.lineTo(c.x, c.y + ISO.hh);
+  ctx.lineTo(c.x, c.y + ISO.hh + h); ctx.lineTo(c.x + ISO.hw, c.y + h);
+  ctx.closePath(); ctx.fillStyle = right; ctx.fill();
+  diamond(ctx, c, top, "rgba(90,55,20,.45)", 1.2);
+  if (tile.tide || tile.t === "water") {
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(c.x - 8, c.y + 2, 7, Math.PI, 0); ctx.arc(c.x + 8, c.y + 2, 7, Math.PI, 0); ctx.stroke();
+  } else if (tile.t === "roof") {
+    ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(c.x - 18, c.y - 5); ctx.lineTo(c.x + 18, c.y + 5);
+    ctx.moveTo(c.x - 10, c.y - 9); ctx.lineTo(c.x + 26, c.y + 1); ctx.stroke();
+  } else {
+    ctx.strokeStyle = "rgba(46,90,32,.4)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(c.x - 20, c.y - 6); ctx.lineTo(c.x + 20, c.y + 6); ctx.stroke();
+  }
+  // Highlights: move (teal), threatened (red/orange), threat-view safe tint.
+  const key = tile.x + "," + tile.y;
+  if (marks.move.has(key)) diamond(ctx, c, "rgba(45,212,191,.4)", "#99f6e4", 2.5);
+  const th = marks.threat.get(key);
+  if (th) {
+    diamond(ctx, c, th === "NEXT" ? "rgba(220,38,38,.55)" : "rgba(249,115,22,.45)",
+      th === "NEXT" ? "#ef4444" : "#fb923c", 2.5);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(c.x - 8, c.y - 4); ctx.lineTo(c.x + 8, c.y + 4);
+    ctx.moveTo(c.x + 8, c.y - 4); ctx.lineTo(c.x - 8, c.y + 4); ctx.stroke();
+  } else if (state.threat && !tile.tide) {
+    diamond(ctx, c, "rgba(42,157,143,.18)", null);
+  }
+  if (tile.t === "crate") {
+    // Iso crate box on the tile.
+    const bx = c.x, by = c.y - 4, bw = 19, bh = 10, bd = 20;
+    ctx.beginPath(); ctx.moveTo(bx - bw, by); ctx.lineTo(bx, by + bh); ctx.lineTo(bx, by + bh - bd); ctx.lineTo(bx - bw, by - bd);
+    ctx.closePath(); ctx.fillStyle = "#a9713d"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx + bw, by); ctx.lineTo(bx, by + bh); ctx.lineTo(bx, by + bh - bd); ctx.lineTo(bx + bw, by - bd);
+    ctx.closePath(); ctx.fillStyle = "#8a5a28"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx, by - bh - bd); ctx.lineTo(bx + bw, by - bd); ctx.lineTo(bx, by + bh - bd); ctx.lineTo(bx - bw, by - bd);
+    ctx.closePath(); ctx.fillStyle = "#c98d4e"; ctx.fill();
+    ctx.strokeStyle = "#6e451f"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (tile.t === "stall") {
+    // Striped awning on two posts.
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(c.x - 20, c.y + 6); ctx.lineTo(c.x - 20, c.y - 26);
+    ctx.moveTo(c.x + 20, c.y + 6); ctx.lineTo(c.x + 20, c.y - 26); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? "#fff8ea" : "#c94f30";
+      ctx.beginPath();
+      const ax = c.x - 26 + i * 13;
+      ctx.moveTo(ax, c.y - 26); ctx.lineTo(ax + 13, c.y - 26);
+      ctx.lineTo(ax + 17, c.y - 38); ctx.lineTo(ax + 4, c.y - 38);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "#7a4a21"; ctx.fillRect(c.x - 18, c.y - 8, 36, 12);
+  }
+  if (tile.fire) {
+    for (let i = 0; i < 3; i++) {
+      const fx = c.x - 14 + i * 14, fh = 34 + ((tile.x + i * 3) % 14);
+      ctx.beginPath(); ctx.moveTo(fx - 9, c.y - 8);
+      ctx.quadraticCurveTo(fx - 10, c.y - fh * .6, fx, c.y - fh);
+      ctx.quadraticCurveTo(fx + 10, c.y - fh * .6, fx + 9, c.y - 8);
+      ctx.closePath(); ctx.fillStyle = i === 1 ? "#ffb703" : "#fb6107"; ctx.fill();
+    }
+  }
+}
+function drawIsoBell(ctx, state, bell) {
+  const c = isoC(state, bell.x, bell.y);
+  // Bell tower: post, crossbeam, big golden bell.
+  ctx.fillStyle = "#6e451f"; ctx.fillRect(c.x - 4, c.y - 62, 8, 62);
+  ctx.fillStyle = "#8a5a28"; ctx.fillRect(c.x - 24, c.y - 68, 48, 8);
+  ctx.beginPath(); ctx.arc(c.x, c.y - 38, 21, 0, 7);
+  ctx.fillStyle = bell.rung ? "#2a9d8f" : "#fff3c4"; ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = bell.rung ? "#14532d" : "#b45309"; ctx.stroke();
+  drawShape(ctx, "bell", c.x, c.y - 42, 30, bell.rung ? "#ffffff" : "#d97706");
+  txt(ctx, bell.rung ? `BELL ${bell.n} ✓` : `BELL ${bell.n}`, c.x, c.y - 78, 12.5,
+    bell.rung ? "#14532d" : "#7c2d12", "center");
+}
+function drawIsoUnit(ctx, state, unit) {
+  const c = isoC(state, unit.x, unit.y);
+  const s = 1.1 + ((unit.x + unit.y) / 17) * 0.2;
+  const hero = unit.kind === "hero";
+  const isSel = unit.id === state.selectedId;
+  // Shadow + selection diamond on the tile.
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 24 * s, 8 * s, 0, 0, 7);
+  ctx.fillStyle = "rgba(23,35,59,.35)"; ctx.fill();
+  if (isSel) {
+    diamond(ctx, { x: c.x, y: c.y + 2 }, "rgba(242,183,5,.35)", GOLD, 4);
+    diamond(ctx, { x: c.x, y: c.y + 2 }, null, "#ffffff", 1.8);
+  } else {
+    diamond(ctx, { x: c.x, y: c.y + 2 }, null, hero ? "rgba(20,83,45,.65)" : "rgba(91,33,182,.65)", 2.5);
+  }
+  const feetY = c.y + 2, hipY = feetY - 30 * s, shY = feetY - 52 * s, headY = feetY - 68 * s;
+  // Boots + legs.
+  ctx.fillStyle = "#312244";
+  ctx.fillRect(c.x - 13 * s, feetY - 12 * s, 9 * s, 12 * s);
+  ctx.fillRect(c.x + 4 * s, feetY - 12 * s, 9 * s, 12 * s);
+  ctx.fillStyle = "#17233b";
+  ctx.fillRect(c.x - 15 * s, feetY - 4 * s, 13 * s, 5 * s);
+  ctx.fillRect(c.x + 2 * s, feetY - 4 * s, 13 * s, 5 * s);
+  // Cloak / tunic body, wide and readable.
+  ctx.beginPath();
+  ctx.moveTo(c.x - 21 * s, feetY - 8 * s);
+  ctx.quadraticCurveTo(c.x - 22 * s, shY, c.x - 12 * s, shY - 4 * s);
+  ctx.lineTo(c.x + 12 * s, shY - 4 * s);
+  ctx.quadraticCurveTo(c.x + 22 * s, shY, c.x + 21 * s, feetY - 8 * s);
+  ctx.quadraticCurveTo(c.x, feetY - 2 * s, c.x - 21 * s, feetY - 8 * s);
+  ctx.closePath();
+  ctx.fillStyle = unit.color; ctx.fill();
+  ctx.strokeStyle = "rgba(23,35,59,.65)"; ctx.lineWidth = 2.5; ctx.stroke();
+  // Belt + chest badge.
+  ctx.fillStyle = hero ? GOLD : "#312244";
+  ctx.fillRect(c.x - 15 * s, hipY - 3 * s, 30 * s, 6 * s);
+  ctx.beginPath(); ctx.arc(c.x, shY + 12 * s, 10 * s, 0, 7);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = unit.color; ctx.lineWidth = 2.5; ctx.stroke();
+  drawShape(ctx, unit.shape, c.x, shY + 12 * s, 15 * s, unit.color);
+  // Shoulder pads.
+  ctx.beginPath();
+  ctx.ellipse(c.x - 18 * s, shY + 2 * s, 9 * s, 7 * s, -.5, 0, 7);
+  ctx.ellipse(c.x + 18 * s, shY + 2 * s, 9 * s, 7 * s, .5, 0, 7);
+  ctx.fillStyle = hero ? GOLD : "#312244"; ctx.fill();
+  // Weapon in the right hand, class silhouette.
+  drawShape(ctx, unit.shape === "crown" ? "lance" : unit.shape,
+    c.x + 27 * s, shY + 14 * s, 34 * s, shade(unit.color, .75));
+  // Big head.
+  ctx.beginPath(); ctx.arc(c.x, headY, 16 * s, 0, 7);
+  ctx.fillStyle = "#ffd9b3"; ctx.fill();
+  ctx.strokeStyle = "rgba(23,35,59,.55)"; ctx.lineWidth = 2; ctx.stroke();
+  if (unit.commander) {
+    drawShape(ctx, "crown", c.x, headY - 15 * s, 30 * s, GOLD);
+  } else if (hero) {
+    ctx.beginPath(); ctx.arc(c.x, headY - 3 * s, 16.5 * s, Math.PI, 0);
+    ctx.fillStyle = GOLD; ctx.fill();
+    ctx.fillRect(c.x - 18 * s, headY - 6 * s, 36 * s, 5 * s);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(c.x - 17 * s, headY + 3 * s);
+    ctx.quadraticCurveTo(c.x - 16 * s, headY - 20 * s, c.x, headY - 22 * s);
+    ctx.quadraticCurveTo(c.x + 16 * s, headY - 20 * s, c.x + 17 * s, headY + 3 * s);
+    ctx.quadraticCurveTo(c.x, headY - 6 * s, c.x - 17 * s, headY + 3 * s);
+    ctx.closePath(); ctx.fillStyle = "#312244"; ctx.fill();
+  }
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(c.x - 5.5 * s, headY + 1 * s, 2.3 * s, 0, 7);
+  ctx.arc(c.x + 5.5 * s, headY + 1 * s, 2.3 * s, 0, 7); ctx.fill();
+  if (unit.shield > 0) {
+    ctx.beginPath(); ctx.ellipse(c.x, feetY - 38 * s, 30 * s, 42 * s, 0, 0, 7);
+    ctx.strokeStyle = "rgba(58,166,185,.95)"; ctx.lineWidth = 3.5; ctx.stroke();
+  }
+  return { x: c.x, y: feetY, headY: headY - 18 * s };
+}
+function drawIsoBackdrop(ctx) {
+  ctx.save();
+  rr(ctx, 12, 54, 644, 472, 14); ctx.clip();
+  const sky = ctx.createLinearGradient(0, 54, 0, 526);
+  sky.addColorStop(0, "#ffd9a0"); sky.addColorStop(.5, "#ffeec9"); sky.addColorStop(1, "#bfe3d8");
+  ctx.fillStyle = sky; ctx.fillRect(12, 54, 644, 472);
+  const sun = ctx.createRadialGradient(96, 84, 8, 96, 84, 240);
+  sun.addColorStop(0, "rgba(255,214,90,.95)"); sun.addColorStop(1, "rgba(255,214,90,0)");
+  ctx.fillStyle = sun; ctx.fillRect(12, 54, 480, 320);
+  // Distant harbour skyline + bell towers behind the diorama.
+  ctx.fillStyle = "rgba(14,90,104,.35)";
+  for (const [x, h, w] of [[30, 74, 44], [86, 108, 38], [470, 92, 42], [528, 128, 40], [584, 80, 46]]) {
+    ctx.fillRect(x, 250 - h, w, h);
+    ctx.beginPath(); ctx.moveTo(x - 4, 250 - h); ctx.lineTo(x + w / 2, 222 - h);
+    ctx.lineTo(x + w + 4, 250 - h); ctx.closePath(); ctx.fill();
+  }
+  // Sea in front, below the island cliff.
+  const sea = ctx.createLinearGradient(0, 448, 0, 526);
+  sea.addColorStop(0, "#1b9aaa"); sea.addColorStop(1, "#0b5e6b");
+  ctx.fillStyle = sea; ctx.fillRect(12, 448, 644, 78);
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 9; i++) {
+    const wx = 44 + i * 72, wy = 472 + (i % 3) * 16;
+    ctx.beginPath(); ctx.arc(wx, wy, 13, Math.PI, 0); ctx.arc(wx + 28, wy, 13, Math.PI, 0); ctx.stroke();
+  }
+  // Island cliff under the tile field.
+  ctx.beginPath();
+  ctx.moveTo(28, 262); ctx.lineTo(380, 452); ctx.lineTo(636, 308);
+  ctx.lineTo(636, 470); ctx.lineTo(380, 512); ctx.lineTo(28, 452);
+  ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
+  ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
+  for (const off of [26, 52]) {
+    ctx.beginPath(); ctx.moveTo(28, 262 + off); ctx.lineTo(380, 452 + off * .7);
+    ctx.lineTo(636, 308 + off); ctx.stroke();
+  }
+  // Front sea strip laps over the cliff base.
+  const sea2 = ctx.createLinearGradient(0, 472, 0, 526);
+  sea2.addColorStop(0, "rgba(27,154,170,.92)"); sea2.addColorStop(1, "#0b5e6b");
+  ctx.fillStyle = sea2; ctx.fillRect(12, 478, 644, 48);
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 9; i++) {
+    const wx = 40 + i * 74, wy = 494 + (i % 2) * 14;
+    ctx.beginPath(); ctx.arc(wx, wy, 13, Math.PI, 0); ctx.arc(wx + 28, wy, 13, Math.PI, 0); ctx.stroke();
+  }
+  // Clouds.
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  for (const [x, y] of [[150, 92], [430, 78], [580, 104]]) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 34, 12, 0, 0, 7); ctx.ellipse(x + 24, y + 4, 26, 10, 0, 0, 7);
+    ctx.ellipse(x - 26, y + 5, 24, 9, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  rr(ctx, 12, 54, 644, 472, 14);
+  ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = 4; ctx.stroke();
+}
+function drawIsoBattle(ctx, state) {
+  drawIsoBackdrop(ctx);
+  const hero = selected(state);
+  const marks = { move: new Set(), threat: new Map() };
+  if (hero && state.mode === "battle") {
+    for (const m of moveTiles(state, hero)) marks.move.add(m.x + "," + m.y);
+  }
+  for (const t of threatenedTiles(state)) marks.threat.set(t.x + "," + t.y, t.when);
+  // Painter order by diagonal: tiles, then bells/units standing on them.
+  const units = [...state.enemies, ...state.heroes].filter((u) => u.alive);
+  const plates = [];
+  for (let d = 0; d <= COLS + ROWS - 2; d++) {
+    for (const tile of state.terrain) {
+      if (tile.x + tile.y === d) drawIsoTile(ctx, state, tile, marks);
+    }
+    for (const bell of state.bells) if (bell.x + bell.y === d) drawIsoBell(ctx, state, bell);
+    for (const u of units) {
+      if (u.x + u.y === d) plates.push({ u, at: drawIsoUnit(ctx, state, u) });
+    }
+  }
+  // Range diamond around the selected hero.
+  if (hero && state.mode === "battle") {
+    const pts = [[hero.x, hero.y - hero.range], [hero.x + hero.range, hero.y],
+      [hero.x, hero.y + hero.range], [hero.x - hero.range, hero.y]]
+      .map(([x, y]) => ({ x: ISO.cx + (x - y) * ISO.hw, y: ISO.cy + (x + y) * ISO.hh }));
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath(); ctx.strokeStyle = "rgba(242,183,5,.8)"; ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // Cursor diamond.
+  const cur = isoC(state, state.cursor.x, state.cursor.y);
+  diamond(ctx, { x: cur.x, y: cur.y + 2 }, null, "#ffffff", 4);
+  diamond(ctx, { x: cur.x, y: cur.y + 2 }, null, INK, 1.6);
+  // Intent arrows, commander to marked tile, raised to head height.
+  intentLabels.length = 0;
+  const commanders = state.enemies.filter((e) => e.alive && e.commander);
+  const shown = (commanders.length ? commanders : state.enemies.filter((e) => e.alive)).slice(0, 3);
+  for (const e of shown) {
+    if (!e.next) continue;
+    const from = isoC(state, e.x, e.y), to = isoC(state, e.next.x, e.next.y);
+    drawArrow(ctx, from.x, from.y - 62, to.x, to.y - 10, e.color, 5.5, false);
+    intentLabels.push({ text: `${e.short} ${e.next.verb}`,
+      x: (from.x + to.x) / 2, y: Math.min(from.y - 62, to.y - 10) - 34, color: e.color });
+    if (e.then) {
+      const then = isoC(state, e.then.x, e.then.y);
+      drawArrow(ctx, from.x, from.y - 40, then.x, then.y - 4, e.color, 3, true);
+    }
+  }
+  // Frozen arrows hanging mid-air over their lanes.
+  for (const p of state.projectiles) {
+    const c = isoC(state, p.x, p.y);
+    const end = isoC(state, Math.min(COLS - 1, Math.max(0, p.x + p.dx * 2)),
+      Math.min(ROWS - 1, Math.max(0, p.y + p.dy * 2)));
+    ctx.save(); ctx.strokeStyle = "rgba(193,39,45,.8)"; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y - 48); ctx.lineTo(end.x, end.y - 8); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(c.x, c.y - 48); ctx.rotate(Math.atan2(p.dy, p.dx) * .6);
+    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); ctx.stroke();
+    ctx.fillStyle = "#e5e7eb"; ctx.beginPath();
+    ctx.moveTo(28, 0); ctx.lineTo(13, -7); ctx.lineTo(13, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = RED; ctx.beginPath();
+    ctx.moveTo(-24, 0); ctx.lineTo(-36, -9); ctx.lineTo(-32, 0); ctx.lineTo(-36, 9);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    if (p.frozen) {
+      txt(ctx, "❄", c.x + 20, c.y - 68, 17, "#075985", "center");
+      ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(c.x, c.y - 48, 22, 0, 7); ctx.stroke();
+    }
+  }
+  // Name+HP plates, overlay pass so nothing clips them.
+  for (const { u, at } of plates) {
+    if (u.kind !== "hero" && !u.commander) {
+      // Minor foes get a slim HP bar instead of a name plate.
+      rr(ctx, at.x - 20, at.y + 6, 40, 7, 3); ctx.fillStyle = "rgba(23,35,59,.75)"; ctx.fill();
+      rr(ctx, at.x - 19, at.y + 7, 38 * Math.max(0, u.hp / u.maxHp), 5, 2);
+      ctx.fillStyle = "#a78bfa"; ctx.fill();
+      continue;
+    }
+    const label = `${u.short} ${u.hp}`;
+    ctx.font = "800 12px system-ui, sans-serif";
+    const w = Math.max(50, ctx.measureText(label).width + 16);
+    rr(ctx, at.x - w / 2, at.y + 4, w, 16, 5);
+    ctx.fillStyle = u.kind === "hero" ? "#14532d" : "#5b21b6"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.5; ctx.stroke();
+    txt(ctx, label, at.x, at.y + 12.5, 12, "#ffffff", "center");
+  }
+  drawIntentLabels(ctx);
+}
+
 export function renderBattle(ctx, state) {
   drawBackground(ctx);
   drawHeader(ctx, state, state.threat ? "SECOND-SIGHT · +0 SECONDS" : `${state.secondsLeft} SECONDS LEFT · ${state.bellsRung}/${state.bells.length} BELLS`);
-  // Board frame + terrain + overlays + arrows + units.
-  rr(ctx, BOARD.x - 5, BOARD.y - 5, COLS * BOARD.tile + 10, ROWS * BOARD.tile + 10, 14);
-  ctx.fillStyle = "#7a4a21"; ctx.fill();
-  drawTerrain(ctx, state);
-  if (state.threat) {
-    for (const tile of state.terrain) {
-      const { px, py } = tileXY(tile.x, tile.y);
-      if (!tile.tide && tile.t !== "crate" && tile.t !== "stall") {
-        ctx.fillStyle = "rgba(42,157,143,.20)"; ctx.fillRect(px + 2, py + 2, BOARD.tile - 4, BOARD.tile - 4);
-      }
-    }
-  }
-  drawMarksAndMoves(ctx, state);
-  drawIntentArrows(ctx, state);
-  const units = [...state.enemies, ...state.heroes].filter((u) => u.alive)
-    .sort((a, b) => a.y - b.y);
-  for (const u of units) drawUnit(ctx, state, u);
-  drawIntentLabels(ctx);
+  drawIsoBattle(ctx, state);
   if (state.threat) drawThreatPanel(ctx, state); else drawRightPanel(ctx, state);
   drawAbilityBar(ctx, state);
   drawNumberStrip(ctx);

@@ -1,6 +1,6 @@
 // input.js — keyboard and mouse orders: select hero, move, abilities, views.
 
-import { BOARD, buttons } from "./render.js";
+import { buttons, isoPick } from "./render.js";
 import { COLS, ROWS, selected, unitAt, orderMove, orderAbility, orderWait, log } from "./world.js";
 import { ORDERS } from "./data.js";
 import { sfx } from "./audio.js";
@@ -78,9 +78,10 @@ function handleClick(game, x, y) {
       return;
     }
   }
-  const tx = Math.floor((x - BOARD.x) / BOARD.tile);
-  const ty = Math.floor((y - BOARD.y) / BOARD.tile);
-  if (tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS) clickTile(game, tx, ty);
+  const pick = isoPick(s, x, y);
+  if (pick && pick.x >= 0 && pick.y >= 0 && pick.x < COLS && pick.y < ROWS) {
+    clickTile(game, pick.x, pick.y);
+  }
 }
 
 function cycleHero(game) {
