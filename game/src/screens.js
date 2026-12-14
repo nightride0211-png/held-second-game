@@ -144,13 +144,16 @@ export function renderAudit(ctx, state) {
   txt(ctx, `RELIC UNLOCKED: ${state.relic.name} — ${state.relic.effect}.`, 386, 479, 19, "#ffffff");
   txt(ctx, "FINAL SQUAD", 300, 540, 15, INK);
   state.heroes.forEach((h, i) => {
-    const x = 420 + i * 128;
-    drawPortrait(ctx, h, x, 540, 24);
-    txt(ctx, h.alive ? `${h.short} ${h.hp}/${h.maxHp}` : `${h.short} LOST`, x + 30, 540, 14.5, h.alive ? INK : RED);
+    const x = 412 + i * 124;
+    rr(ctx, x, 518, 118, 46, 10); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = h.alive ? "#2a9d8f" : RED; ctx.lineWidth = 2.5; ctx.stroke();
+    drawPortrait(ctx, h, x + 22, 541, 17);
+    txt(ctx, h.short, x + 44, 532, 14, h.alive ? INK : RED);
+    txt(ctx, h.alive ? `${h.hp}/${h.maxHp} HP` : "LOST", x + 44, 551, 13, h.alive ? "#14532d" : RED);
   });
   rr(ctx, 1040, 518, 224, 48, 12); ctx.fillStyle = TEAL; ctx.fill();
   txt(ctx, "NEXT MISSION ➜", 1152, 543, 18, "#ffffff", "center");
   addButton(1040, 518, 224, 48, "nextMission", null);
   drawNumberStrip(ctx);
-  txt(ctx, "Enter: next mission · M: mission map · C: codex · R: replay this second", W / 2, 690, 16, INK, "center");
+  txt(ctx, `${r.used} orders given · ${state.bellsRung}/${state.bells.length} bells rung · ${state.defeated.length} foes defeated · ${state.saved}/5 soldiers saved · ${state.secondsLeft} seconds to spare`, W / 2, 690, 16, INK, "center");
 }

@@ -120,7 +120,6 @@ function drawTerrain(ctx, state) {
         ctx.quadraticCurveTo(fx + 9, py + t - fh * .6, fx + 8, py + t - 6);
         ctx.closePath(); ctx.fillStyle = i === 1 ? "#ffb703" : "#fb6107"; ctx.fill();
       }
-      txt(ctx, "FIRE", px + t / 2, py + 10, 11, "#7f1d1d", "center");
     }
   }
   // Harbour bells: big, golden, labelled.
@@ -148,7 +147,6 @@ function drawMarksAndMoves(ctx, state) {
     ctx.beginPath(); ctx.moveTo(c.x, c.y - r); ctx.lineTo(c.x + r, c.y);
     ctx.lineTo(c.x, c.y + r); ctx.lineTo(c.x - r, c.y); ctx.closePath();
     ctx.strokeStyle = "rgba(242,183,5,.95)"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
-    txt(ctx, `RANGE ${hero.range}`, c.x, c.y - r - 8, 12, "#92400e", "center");
   }
   for (const mark of threatenedTiles(state)) {
     const { px, py } = tileXY(mark.x, mark.y);
@@ -158,8 +156,7 @@ function drawMarksAndMoves(ctx, state) {
     ctx.beginPath();
     ctx.moveTo(px + 8, py + 8); ctx.lineTo(px + t - 8, py + t - 8);
     ctx.moveTo(px + t - 8, py + 8); ctx.lineTo(px + 8, py + t - 8); ctx.stroke();
-    rr(ctx, px + 8, py + t - 17, t - 16, 14, 4); ctx.fillStyle = mark.when === "NEXT" ? RED : "#9a3412"; ctx.fill();
-    txt(ctx, mark.when, px + t / 2, py + t - 9.5, 10.5, "#ffffff", "center");
+    // No text pill: red X = next order, orange X = the one after (panel explains).
   }
   // Cursor.
   const { px, py } = tileXY(state.cursor.x, state.cursor.y);
@@ -180,16 +177,17 @@ function drawArrow(ctx, x1, y1, x2, y2, color, width, dashed) {
   ctx.closePath(); ctx.fill(); ctx.restore();
 }
 
+const intentLabels = [];
 function drawIntentArrows(ctx, state) {
+  intentLabels.length = 0;
   const commanders = state.enemies.filter((e) => e.alive && e.commander);
   const shown = (commanders.length ? commanders : state.enemies.filter((e) => e.alive)).slice(0, 3);
   for (const e of shown) {
     if (!e.next) continue;
     const from = tileCenter(e.x, e.y), to = tileCenter(e.next.x, e.next.y);
     drawArrow(ctx, from.x, from.y - 14, to.x, to.y - 8, e.color, 5.5, false);
-    const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 34;
-    rr(ctx, mx - 62, my - 12, 124, 24, 7); ctx.fillStyle = e.color; ctx.fill();
-    txt(ctx, `${e.short} ${e.next.verb}`, mx, my + 1, 12.5, "#ffffff", "center");
+    const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - 38;
+    intentLabels.push({ text: `${e.short} ${e.next.verb}`, x: mx, y: my, color: e.color });
     if (e.then) {
       const then = tileCenter(e.then.x, e.then.y);
       drawArrow(ctx, from.x, from.y + 12, then.x, then.y + 6, e.color, 3, true);
@@ -209,52 +207,87 @@ function drawIntentArrows(ctx, state) {
     ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-30, -8); ctx.lineTo(-27, 0); ctx.lineTo(-30, 8); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (p.frozen) {
-      txt(ctx, "❄ FROZEN", c.x, c.y - 20, 12, "#075985", "center");
+      txt(ctx, "❄", c.x + 17, c.y - 17, 15, "#075985", "center");
       ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(c.x, c.y, 19, 0, 7); ctx.stroke();
     }
   }
 }
 
+// Commander intent labels, drawn last so no figure ever clips them.
+function drawIntentLabels(ctx) {
+  for (const l of intentLabels) {
+    ctx.font = "800 11.5px system-ui, sans-serif";
+    const w = ctx.measureText(l.text).width + 16;
+    const bx = Math.max(BOARD.x + 2, Math.min(BOARD.x + COLS * BOARD.tile - w - 2, l.x - w / 2));
+    const by = Math.max(BOARD.y + 2, l.y - 10);
+    rr(ctx, bx, by, w, 20, 6); ctx.fillStyle = l.color; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+    txt(ctx, l.text, bx + w / 2, by + 10.5, 11.5, "#ffffff", "center");
+  }
+}
+
 function drawUnit(ctx, state, unit) {
   const c = tileCenter(unit.x, unit.y);
   const isSel = unit.id === state.selectedId;
-  ctx.beginPath(); ctx.ellipse(c.x, c.y + 20, 21, 7, 0, 0, 7);
-  ctx.fillStyle = "rgba(23,35,59,.30)"; ctx.fill();
+  const hero = unit.kind === "hero";
+  // Ground shadow + selection ring, both inside the tile.
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + 17, 24, 7, 0, 0, 7);
+  ctx.fillStyle = "rgba(23,35,59,.32)"; ctx.fill();
   if (isSel) {
-    ctx.beginPath(); ctx.arc(c.x, c.y - 2, 29, 0, 7);
+    ctx.beginPath(); ctx.arc(c.x, c.y - 1, 27, 0, 7);
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.stroke();
     ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
   }
-  // Cloak body in class colour, head, hat, class badge: silhouette first.
+  // Big head-and-shoulders figure filling the tile: cloak, hood/hat, face.
   ctx.beginPath();
-  ctx.moveTo(c.x - 17, c.y + 20); ctx.quadraticCurveTo(c.x - 15, c.y - 8, c.x, c.y - 12);
-  ctx.quadraticCurveTo(c.x + 15, c.y - 8, c.x + 17, c.y + 20); ctx.closePath();
+  ctx.moveTo(c.x - 23, c.y + 16);
+  ctx.quadraticCurveTo(c.x - 24, c.y - 4, c.x - 13, c.y - 9);
+  ctx.lineTo(c.x + 13, c.y - 9);
+  ctx.quadraticCurveTo(c.x + 24, c.y - 4, c.x + 23, c.y + 16);
+  ctx.closePath();
   ctx.fillStyle = unit.color; ctx.fill();
+  ctx.strokeStyle = "rgba(23,35,59,.6)"; ctx.lineWidth = 2.5; ctx.stroke();
+  // Shoulder pads / collar in trim colour.
+  ctx.beginPath(); ctx.ellipse(c.x - 17, c.y + 1, 8, 6, -.5, 0, 7);
+  ctx.ellipse(c.x + 17, c.y + 1, 8, 6, .5, 0, 7);
+  ctx.fillStyle = hero ? GOLD : "#312244"; ctx.fill();
+  // Head.
+  ctx.beginPath(); ctx.arc(c.x, c.y - 15, 13, 0, 7);
+  ctx.fillStyle = "#ffd9b3"; ctx.fill();
   ctx.strokeStyle = "rgba(23,35,59,.55)"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.x, c.y - 17, 11, 0, 7); ctx.fillStyle = "#ffd9b3"; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.x, c.y - 21, 11.5, Math.PI, 0); ctx.fillStyle = unit.kind === "hero" ? GOLD : "#312244"; ctx.fill();
-  if (unit.commander) drawShape(ctx, "crown", c.x, c.y - 34, 22, GOLD);
-  ctx.beginPath(); ctx.arc(c.x + 14, c.y + 8, 11, 0, 7);
-  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = unit.color; ctx.lineWidth = 2.5; ctx.stroke();
-  drawShape(ctx, unit.shape, c.x + 14, c.y + 8, 15, unit.color);
-  if (unit.shield > 0) {
-    ctx.beginPath(); ctx.arc(c.x, c.y - 2, 25, 0, 7);
-    ctx.strokeStyle = "rgba(58,166,185,.9)"; ctx.lineWidth = 3.5; ctx.stroke();
-    txt(ctx, `🛡${unit.shield}`, c.x - 20, c.y - 24, 12, "#075985", "center");
+  // Hat / hood: heroes get a gold cap, commanders a crown, foes a dark hood.
+  if (unit.commander) {
+    drawShape(ctx, "crown", c.x, c.y - 26, 24, GOLD);
+  } else if (hero) {
+    ctx.beginPath(); ctx.arc(c.x, c.y - 18, 13.5, Math.PI, 0); ctx.fillStyle = GOLD; ctx.fill();
+    ctx.fillRect(c.x - 15, c.y - 20, 30, 4);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(c.x - 14, c.y - 12); ctx.quadraticCurveTo(c.x - 13, c.y - 30, c.x, c.y - 31);
+    ctx.quadraticCurveTo(c.x + 13, c.y - 30, c.x + 14, c.y - 12);
+    ctx.quadraticCurveTo(c.x, c.y - 19, c.x - 14, c.y - 12); ctx.closePath();
+    ctx.fillStyle = "#312244"; ctx.fill();
   }
-  // Name plate + HP bar with the number, never colour alone.
-  const label = unit.short;
+  // Eyes, so the figure reads as a person at thumbnail size.
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(c.x - 4.5, c.y - 14, 1.9, 0, 7); ctx.arc(c.x + 4.5, c.y - 14, 1.9, 0, 7); ctx.fill();
+  // Class badge on the chest.
+  ctx.beginPath(); ctx.arc(c.x, c.y + 7, 10.5, 0, 7);
+  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = unit.color; ctx.lineWidth = 2.5; ctx.stroke();
+  drawShape(ctx, unit.shape, c.x, c.y + 7, 15, unit.color);
+  if (unit.shield > 0) {
+    ctx.beginPath(); ctx.arc(c.x, c.y - 3, 26, 0, 7);
+    ctx.strokeStyle = "rgba(58,166,185,.95)"; ctx.lineWidth = 3.5; ctx.stroke();
+  }
+  // One name+HP plate, fully inside the tile — nothing spills or clips.
+  const label = `${unit.short} ${unit.hp}`;
   ctx.font = "800 11.5px system-ui, sans-serif";
-  const w = Math.max(44, ctx.measureText(label).width + 12);
-  rr(ctx, c.x - w / 2, c.y + 21, w, 15, 5);
-  ctx.fillStyle = unit.kind === "hero" ? "#14532d" : "#5b21b6"; ctx.fill();
-  txt(ctx, label, c.x, c.y + 29, 11.5, "#ffffff", "center");
-  rr(ctx, c.x - 20, c.y - 36, 40, 8, 4); ctx.fillStyle = "rgba(23,35,59,.75)"; ctx.fill();
-  const frac = Math.max(0, unit.hp / unit.maxHp);
-  rr(ctx, c.x - 19, c.y - 35, 38 * frac, 6, 3);
-  ctx.fillStyle = frac > .5 ? "#2a9d8f" : frac > .25 ? "#ffb703" : RED; ctx.fill();
-  txt(ctx, `${unit.hp}`, c.x + 27, c.y - 31, 12.5, INK, "center");
+  const w = Math.min(56, Math.max(46, ctx.measureText(label).width + 14));
+  rr(ctx, c.x - w / 2, c.y + 15, w, 14, 5);
+  ctx.fillStyle = hero ? "#14532d" : "#5b21b6"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.5; ctx.stroke();
+  txt(ctx, label, c.x, c.y + 22.5, 11.5, "#ffffff", "center");
 }
 
 export function drawBackground(ctx) {
@@ -428,8 +461,9 @@ export function drawFooter(ctx, state) {
   txt(ctx, hero ? `“${hero.line}” — ${hero.name}, ${hero.className}. Wants: ${hero.want}.` : "",
     16, 684, 16, INK);
   txt(ctx, state.log[0] || "", 16, 706, 14.5, "#5b4a2f");
-  txt(ctx, "Click / WASD+Enter: order · Tab: hero · 1-8: ability · Space: wait · T: threat · C: codex · M: missions",
-    W - 16, 706, 13.5, "#5b4a2f", "right");
+  const standing = state.heroes.filter((h) => h.alive).length;
+  txt(ctx, `TALLY: ${standing}/5 soldiers standing · ${state.bellsRung}/${state.bells.length} bells rung · ${state.projectiles.length} arrows frozen · ${state.secondsLeft} of 60 seconds left`,
+    W - 16, 706, 13.5, "#14532d", "right");
 }
 
 export function renderBattle(ctx, state) {
@@ -452,6 +486,7 @@ export function renderBattle(ctx, state) {
   const units = [...state.enemies, ...state.heroes].filter((u) => u.alive)
     .sort((a, b) => a.y - b.y);
   for (const u of units) drawUnit(ctx, state, u);
+  drawIntentLabels(ctx);
   if (state.threat) drawThreatPanel(ctx, state); else drawRightPanel(ctx, state);
   drawAbilityBar(ctx, state);
   drawNumberStrip(ctx);
