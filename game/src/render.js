@@ -466,7 +466,7 @@ export function drawFooter(ctx, state) {
 // ---- Isometric battlefield (FFT-style presentation, original art) ----
 // Diorama island: diamond tiles with real height, big chibi units standing
 // on them, highlighted move/attack tiles, frozen moment as focal action.
-const ISO = { cx: 344, cy: 104, hw: 43, hh: 24 };
+const ISO = { cx: 340, cy: 100, hw: 45, hh: 25 };
 function heightOf(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) return 0;
@@ -627,7 +627,7 @@ function drawIsoBell(ctx, state, bell) {
 }
 function drawIsoUnit(ctx, state, unit) {
   const c = isoC(state, unit.x, unit.y);
-  const s = (1.1 + ((unit.x + unit.y) / 17) * 0.16) * 0.68;
+  const s = (1.1 + ((unit.x + unit.y) / 17) * 0.16) * 0.58;
   const hero = unit.kind === "hero";
   const isSel = unit.id === state.selectedId;
   const dark = shade(unit.color, .62), mid = unit.color, lite = shade(unit.color, 1.22);
@@ -845,7 +845,7 @@ function drawIsoProp(ctx, state, tile) {
   const c = isoC(state, tile.x, tile.y);
   const kind = (tile.x * 5 + tile.y * 3) % 4;
   if (kind === 3) { // rock cluster
-    for (const [dx, w, h, col] of [[-10, 20, 14, "#9aa3ad"], [8, 26, 20, "#7d8791"], [0, 16, 11, "#b6bec7"]]) {
+    for (const [dx, w, h, col] of [[-13, 26, 18, "#9aa3ad"], [10, 34, 26, "#7d8791"], [0, 21, 14, "#b6bec7"]]) {
       ctx.beginPath();
       ctx.moveTo(c.x + dx - w / 2, c.y + 4); ctx.lineTo(c.x + dx - w / 4, c.y - h);
       ctx.lineTo(c.x + dx + w / 4, c.y - h - 4); ctx.lineTo(c.x + dx + w / 2, c.y + 4);
@@ -854,10 +854,11 @@ function drawIsoProp(ctx, state, tile) {
     }
     return;
   }
-  ctx.fillStyle = "#6e451f"; ctx.fillRect(c.x - 3, c.y - 18, 6, 20);
-  for (const [ry, rw, col] of [[-16, 30, "#2f6b33"], [-34, 24, "#3a7d3e"], [-50, 17, "#4c9450"]]) {
+  if (c.y < 168) return; // keep tall pines out of the header band
+  ctx.fillStyle = "#6e451f"; ctx.fillRect(c.x - 4, c.y - 22, 8, 24);
+  for (const [ry, rw, col] of [[-20, 38, "#2f6b33"], [-42, 30, "#3a7d3e"], [-62, 21, "#4c9450"]]) {
     ctx.beginPath();
-    ctx.moveTo(c.x - rw, c.y + ry); ctx.lineTo(c.x, c.y + ry - 26);
+    ctx.moveTo(c.x - rw, c.y + ry); ctx.lineTo(c.x, c.y + ry - 32);
     ctx.lineTo(c.x + rw, c.y + ry);
     ctx.quadraticCurveTo(c.x, c.y + ry + 8, c.x - rw, c.y + ry);
     ctx.closePath(); ctx.fillStyle = col; ctx.fill();
@@ -983,7 +984,7 @@ function drawIsoBattle(ctx, state) {
     ctx.save(); ctx.translate(c.x, ay); ctx.rotate(Math.atan2((p.dx + p.dy) * ISO.hh, (p.dx - p.dy) * ISO.hw));
     ctx.strokeStyle = "rgba(193,39,45,.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
     for (const off of [-10, 0, 10]) {
-      ctx.beginPath(); ctx.moveTo(-72, off); ctx.lineTo(-50, off); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-64, off); ctx.lineTo(-46, off); ctx.stroke();
     }
     ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(20, 0); ctx.stroke();
