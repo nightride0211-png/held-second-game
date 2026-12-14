@@ -719,34 +719,30 @@ function drawIsoBackdrop(ctx) {
     ctx.beginPath(); ctx.moveTo(x - 4, 210 - h); ctx.lineTo(x + w / 2, 186 - h);
     ctx.lineTo(x + w + 4, 210 - h); ctx.closePath(); ctx.fill();
   }
-  // Sea in front, below the island cliff.
-  const sea = ctx.createLinearGradient(0, 448, 0, 526);
-  sea.addColorStop(0, "#1b9aaa"); sea.addColorStop(1, "#0b5e6b");
-  ctx.fillStyle = sea; ctx.fillRect(12, 448, 644, 78);
-  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2.5;
-  for (let i = 0; i < 9; i++) {
-    const wx = 44 + i * 72, wy = 472 + (i % 3) * 16;
-    ctx.beginPath(); ctx.arc(wx, wy, 13, Math.PI, 0); ctx.arc(wx + 28, wy, 13, Math.PI, 0); ctx.stroke();
-  }
-  // Island cliff under the enlarged tile field, edge to edge.
+  // Earth base: the battlefield ground/cliff runs to the frame bottom.
+  // No blue band, no white scallops — the only water is the river on the map.
+  const earth = ctx.createLinearGradient(0, 300, 0, 526);
+  earth.addColorStop(0, "#a9743f"); earth.addColorStop(1, "#6e4520");
+  ctx.fillStyle = earth; ctx.fillRect(12, 300, 644, 226);
+  // Island cliff under the enlarged tile field, edge to edge, to the bottom.
   ctx.beginPath();
   ctx.moveTo(18, 292); ctx.lineTo(389, 492); ctx.lineTo(652, 352);
-  ctx.lineTo(652, 478); ctx.lineTo(389, 520); ctx.lineTo(18, 462);
+  ctx.lineTo(652, 526); ctx.lineTo(18, 526);
   ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
   ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
   for (const off of [24, 48]) {
     ctx.beginPath(); ctx.moveTo(18, 292 + off); ctx.lineTo(389, 492 + off * .55);
     ctx.lineTo(652, 352 + off); ctx.stroke();
   }
-  // Front sea strip laps over the cliff base.
-  const sea2 = ctx.createLinearGradient(0, 472, 0, 526);
-  sea2.addColorStop(0, "rgba(27,154,170,.92)"); sea2.addColorStop(1, "#0b5e6b");
-  ctx.fillStyle = sea2; ctx.fillRect(12, 478, 644, 48);
-  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5;
-  for (let i = 0; i < 9; i++) {
-    const wx = 40 + i * 74, wy = 494 + (i % 2) * 14;
-    ctx.beginPath(); ctx.arc(wx, wy, 13, Math.PI, 0); ctx.arc(wx + 28, wy, 13, Math.PI, 0); ctx.stroke();
+  // Rock strata + grass lip so the bottom reads unmistakably as ground edge.
+  ctx.strokeStyle = "rgba(60,36,14,.45)"; ctx.lineWidth = 2.5;
+  for (const [y0, y1, y2] of [[452, 512, 442], [486, 526, 478]]) {
+    ctx.beginPath(); ctx.moveTo(18, y0); ctx.lineTo(389, y1);
+    ctx.lineTo(652, y2); ctx.stroke();
   }
+  ctx.strokeStyle = "#5d8a3c"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(18, 292); ctx.lineTo(389, 492);
+  ctx.lineTo(652, 352); ctx.stroke();
   // Clouds.
   ctx.fillStyle = "rgba(255,255,255,.85)";
   for (const [x, y] of [[150, 92], [430, 78], [580, 104]]) {
