@@ -335,70 +335,70 @@ function drawTurnOrder(ctx, state, x, y) {
   txt(ctx, "TURN ORDER", x, y, 12, INK);
   const order = turnOrder(state).slice(0, 11);
   order.forEach((u, i) => {
-    const cx = x + 104 + i * 42;
+    const cx = x + 94 + i * 33;
     if (u.id === state.selectedId) {
-      ctx.beginPath(); ctx.arc(cx, y, 21, 0, 7); ctx.fillStyle = GOLD; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, y, 17, 0, 7); ctx.fillStyle = GOLD; ctx.fill();
     }
-    drawPortrait(ctx, u, cx, y, 17);
+    drawPortrait(ctx, u, cx, y, 14);
     txt(ctx, `${i + 1}`, cx, y + 25, 11, INK, "center");
   });
 }
 
 function drawRightPanel(ctx, state) {
-  const x = 666, y = 58, w = 598, h = 464;
+  const x = 812, y = 58, w = 456, h = 464;
   panel(ctx, x, y, w, h);
-  drawClock(ctx, state, x + 52, y + 52, 42);
-  txt(ctx, "SECONDS LEFT", x + 108, y + 26, 17, RED);
-  txt(ctx, `${state.secondsLeft} OF 60`, x + 108, y + 62, 44, INK);
-  txt(ctx, `orders = seconds · ${state.bellsRung}/${state.bells.length} bells rung`, x + 108, y + 90, 14, "#5b4a2f");
+  drawClock(ctx, state, x + 44, y + 50, 36);
+  txt(ctx, "SECONDS LEFT", x + 90, y + 24, 15, RED);
+  txt(ctx, `${state.secondsLeft} OF 60`, x + 90, y + 60, 38, INK);
+  txt(ctx, `orders = seconds · ${state.bellsRung}/${state.bells.length} rung`, x + 90, y + 88, 12.5, "#5b4a2f");
   // Bells tally, big.
   for (let i = 0; i < state.bells.length; i++) {
-    const bx = x + 408 + i * 62;
-    ctx.beginPath(); ctx.arc(bx, y + 46, 27, 0, 7);
+    const bx = x + 302 + i * 54;
+    ctx.beginPath(); ctx.arc(bx, y + 44, 23, 0, 7);
     ctx.fillStyle = state.bells[i].rung ? "#2a9d8f" : "#fff3c4"; ctx.fill();
     ctx.lineWidth = 3.5; ctx.strokeStyle = state.bells[i].rung ? "#14532d" : "#b45309"; ctx.stroke();
-    drawShape(ctx, "bell", bx, y + 42, 34, state.bells[i].rung ? "#fff" : "#d97706");
-    txt(ctx, state.bells[i].rung ? "RUNG ✓" : `BELL ${i + 1}`, bx, y + 86, 13, INK, "center");
+    drawShape(ctx, "bell", bx, y + 41, 29, state.bells[i].rung ? "#fff" : "#d97706");
+    txt(ctx, state.bells[i].rung ? "RUNG ✓" : `BELL ${i + 1}`, bx, y + 82, 11.5, INK, "center");
   }
-  drawTurnOrder(ctx, state, x + 18, y + 124);
+  drawTurnOrder(ctx, state, x + 14, y + 122);
   // The world rule, as a banner.
-  rr(ctx, x + 14, y + 156, w - 28, 58, 10); ctx.fillStyle = "#17233b"; ctx.fill();
-  wrap(ctx, "“" + WORLD_RULE + "”", x + 26, y + 170, w - 52, 14, "#ffe9a8", 16, 700);
+  rr(ctx, x + 12, y + 150, w - 24, 64, 10); ctx.fillStyle = "#17233b"; ctx.fill();
+  wrap(ctx, "“" + WORLD_RULE + "”", x + 24, y + 163, w - 48, 13.5, "#ffe9a8", 16, 700);
   // Numbered cause-effect chain, drawn.
   const chain = [["1", "YOU ORDER"], ["2", "ARROWS FLY"], ["3", "FIRE SPREADS"], ["4", "TIDE RISES"]];
   chain.forEach(([n, label], i) => {
-    const cx = x + 16 + i * 146;
-    rr(ctx, cx, y + 222, 128, 42, 10);
+    const cx = x + 12 + i * 111;
+    rr(ctx, cx, y + 222, 101, 42, 10);
     ctx.fillStyle = ["#0e7c86", "#c1272d", "#fb6107", "#1b9aaa"][i]; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx + 20, y + 243, 14, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
-    txt(ctx, n, cx + 20, y + 244, 18, INK, "center");
-    txt(ctx, label, cx + 38, y + 244, 12, "#ffffff");
-    if (i < 3) txt(ctx, "➜", cx + 137, y + 244, 16, INK, "center");
+    ctx.beginPath(); ctx.arc(cx + 16, y + 243, 12, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+    txt(ctx, n, cx + 16, y + 244, 16, INK, "center");
+    txt(ctx, label, cx + 31, y + 244, 10.5, "#ffffff");
+    if (i < 3) txt(ctx, "➜", cx + 105.5, y + 244, 11, INK, "center");
   });
   // Enemy intents: NEXT / THEN, named, coloured.
-  txt(ctx, "ENEMY INTENTS — already marked, never hidden", x + 18, y + 280, 15, INK);
+  txt(ctx, "ENEMY INTENTS — already marked, never hidden", x + 14, y + 280, 13.5, INK);
   const foes = state.enemies.filter((e) => e.alive)
     .sort((a, b) => (b.commander - a.commander)).slice(0, 3);
   foes.forEach((e, i) => {
     const ry = y + 294 + i * 40;
-    rr(ctx, x + 14, ry, w - 28, 36, 9); ctx.fillStyle = "#f3e8ff"; ctx.fill();
+    rr(ctx, x + 12, ry, w - 24, 36, 9); ctx.fillStyle = "#f3e8ff"; ctx.fill();
     ctx.strokeStyle = e.color; ctx.lineWidth = 2.5; ctx.stroke();
-    drawPortrait(ctx, e, x + 38, ry + 18, 15);
-    txt(ctx, e.name.toUpperCase(), x + 60, ry + 18, 15.5, e.color);
-    if (e.next) txt(ctx, `NEXT: ${e.next.verb} ${e.next.x + 1},${e.next.y + 1}`, x + 268, ry + 18, 14, RED);
-    if (e.then) txt(ctx, `THEN: ${e.then.verb} ${e.then.x + 1},${e.then.y + 1}`, x + 428, ry + 18, 14, "#9a3412");
+    drawPortrait(ctx, e, x + 34, ry + 18, 14);
+    txt(ctx, e.name.toUpperCase(), x + 54, ry + 18, 12.5, e.color);
+    if (e.next) txt(ctx, `NEXT: ${e.next.verb} ${e.next.x + 1},${e.next.y + 1}`, x + 196, ry + 18, 11.5, RED);
+    if (e.then) txt(ctx, `THEN: ${e.then.verb} ${e.then.x + 1},${e.then.y + 1}`, x + 318, ry + 18, 11.5, "#9a3412");
   });
   // One-line plan with measured payoff.
-  rr(ctx, x + 14, y + 418, w - 28, 38, 10); ctx.fillStyle = "#14532d"; ctx.fill();
+  rr(ctx, x + 12, y + 418, w - 24, 38, 10); ctx.fillStyle = "#14532d"; ctx.fill();
   txt(ctx, state.plan || "PLAN: ring the bells, shove foes into their own arrows, lose nobody.",
-    x + w / 2, y + 438, 14.5, "#ffffff", "center");
+    x + w / 2, y + 438, 12.5, "#ffffff", "center");
 }
 
 function drawThreatPanel(ctx, state) {
-  const x = 666, y = 58, w = 598, h = 464;
+  const x = 812, y = 58, w = 456, h = 464;
   panel(ctx, x, y, w, h, "#e0f2fe", "#7dd3fc");
-  txt(ctx, "SECOND-SIGHT — THREAT VIEW", x + 20, y + 30, 26, "#075985");
-  txt(ctx, "Every tile the next second will hurt, coloured by who marked it.", x + 20, y + 58, 16, INK);
+  txt(ctx, "SECOND-SIGHT — THREAT VIEW", x + 18, y + 30, 21, "#075985");
+  wrap(ctx, "Every tile the next second will hurt, coloured by who marked it.", x + 18, y + 56, w - 36, 14.5, INK, 18);
   const marks = threatenedTiles(state);
   const stats = [
     [`${marks.length}`, "TILES MARKED", RED],
@@ -407,21 +407,21 @@ function drawThreatPanel(ctx, state) {
     [`${state.enemies.filter((e) => e.alive).length}`, "FOES TO DEFEAT", "#5b21b6"],
   ];
   stats.forEach(([n, label, color], i) => {
-    const bx = x + 16 + (i % 2) * 288, by = y + 78 + Math.floor(i / 2) * 104;
-    rr(ctx, bx, by, 272, 92, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
+    const bx = x + 14 + (i % 2) * 216, by = y + 84 + Math.floor(i / 2) * 100;
+    rr(ctx, bx, by, 204, 90, 14); ctx.fillStyle = "#ffffff"; ctx.fill();
     ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke();
-    txt(ctx, n, bx + 24, by + 47, 58, color);
-    wrap(ctx, label, bx + 112, by + 34, 148, 19, INK, 22);
+    txt(ctx, n, bx + 18, by + 47, 46, color);
+    wrap(ctx, label, bx + 92, by + 34, 104, 16, INK, 20);
   });
   rr(ctx, x + 16, y + 292, w - 32, 54, 12); ctx.fillStyle = TEAL; ctx.fill();
-  txt(ctx, "SECOND-SIGHT: SEE EVERY MARKED TILE · +0 SECONDS", x + w / 2, y + 312, 19, "#fff", "center");
-  txt(ctx, "Red X = struck next order. Orange = the second after. Teal = safe to stand.", x + w / 2, y + 334, 14.5, "#e0fbfc", "center");
-  txt(ctx, "WHO MARKS WHAT", x + 20, y + 366, 15, INK);
+  txt(ctx, "SECOND-SIGHT: SEE EVERY MARKED TILE · +0 SECONDS", x + w / 2, y + 312, 15, "#fff", "center");
+  txt(ctx, "Red X = struck next order. Orange = the second after. Teal = safe.", x + w / 2, y + 334, 12.5, "#e0fbfc", "center");
+  txt(ctx, "WHO MARKS WHAT", x + 16, y + 366, 14, INK);
   state.enemies.filter((e) => e.alive).slice(0, 3).forEach((e, i) => {
     const ry = y + 382 + i * 27;
-    ctx.fillStyle = e.color; ctx.fillRect(x + 20, ry - 9, 18, 18);
-    txt(ctx, `${e.name}: NEXT ${e.next ? e.next.verb + " " + (e.next.x + 1) + "," + (e.next.y + 1) : "—"} · THEN ${e.then ? (e.then.x + 1) + "," + (e.then.y + 1) : "—"} · range ${e.range} · move ${e.move}`,
-      x + 48, ry, 15.5, INK);
+    ctx.fillStyle = e.color; ctx.fillRect(x + 16, ry - 9, 16, 16);
+    txt(ctx, `${e.name}: NEXT ${e.next ? e.next.verb + " " + (e.next.x + 1) + "," + (e.next.y + 1) : "—"} · THEN ${e.then ? (e.then.x + 1) + "," + (e.then.y + 1) : "—"} · range ${e.range}`,
+      x + 40, ry, 12.5, INK);
   });
 }
 
@@ -469,7 +469,7 @@ export function drawFooter(ctx, state) {
 // ---- Isometric battlefield (FFT-style presentation, original art) ----
 // Diorama island: diamond tiles with real height, big chibi units standing
 // on them, highlighted move/attack tiles, frozen moment as focal action.
-const ISO = { cx: 278, cy: 133, hw: 37, hh: 21 };
+const ISO = { cx: 345, cy: 112, hw: 41, hh: 23 };
 function heightOf(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) return 0;
@@ -870,17 +870,17 @@ function drawIsoProp(ctx, state, tile) {
 
 function drawIsoBackdrop(ctx) {
   ctx.save();
-  rr(ctx, 12, 54, 644, 472, 14); ctx.clip();
+  rr(ctx, 12, 54, 792, 472, 14); ctx.clip();
   const sky = ctx.createLinearGradient(0, 54, 0, 526);
   sky.addColorStop(0, "#ffd9a0"); sky.addColorStop(.5, "#ffeec9"); sky.addColorStop(1, "#bfe3d8");
-  ctx.fillStyle = sky; ctx.fillRect(12, 54, 644, 472);
+  ctx.fillStyle = sky; ctx.fillRect(12, 54, 792, 472);
   const sun = ctx.createRadialGradient(96, 84, 8, 96, 84, 240);
   sun.addColorStop(0, "rgba(255,214,90,.95)"); sun.addColorStop(1, "rgba(255,214,90,0)");
   ctx.fillStyle = sun; ctx.fillRect(12, 54, 480, 320);
   // Distant harbour skyline + bell towers behind the diorama (kept low/small
   // so the enlarged map fills the frame).
   ctx.fillStyle = "rgba(14,90,104,.28)";
-  for (const [x, h, w] of [[24, 52, 40], [72, 76, 34], [540, 64, 38], [590, 88, 36]]) {
+  for (const [x, h, w] of [[24, 52, 40], [72, 76, 34], [690, 64, 38], [742, 88, 36]]) {
     ctx.fillRect(x, 210 - h, w, h);
     ctx.beginPath(); ctx.moveTo(x - 4, 210 - h); ctx.lineTo(x + w / 2, 186 - h);
     ctx.lineTo(x + w + 4, 210 - h); ctx.closePath(); ctx.fill();
@@ -889,35 +889,35 @@ function drawIsoBackdrop(ctx) {
   // No blue band, no white scallops — the only water is the river on the map.
   const earth = ctx.createLinearGradient(0, 300, 0, 526);
   earth.addColorStop(0, "#a9743f"); earth.addColorStop(1, "#6e4520");
-  ctx.fillStyle = earth; ctx.fillRect(12, 300, 644, 226);
+  ctx.fillStyle = earth; ctx.fillRect(12, 320, 792, 206);
   // Island cliff under the enlarged tile field, edge to edge, to the bottom.
   ctx.beginPath();
-  ctx.moveTo(18, 274); ctx.lineTo(389, 500); ctx.lineTo(652, 340);
-  ctx.lineTo(652, 526); ctx.lineTo(18, 526);
+  ctx.moveTo(18, 290); ctx.lineTo(468, 516); ctx.lineTo(798, 358);
+  ctx.lineTo(798, 526); ctx.lineTo(18, 526);
   ctx.closePath(); ctx.fillStyle = "#8a5a34"; ctx.fill();
   ctx.strokeStyle = "rgba(90,55,20,.5)"; ctx.lineWidth = 3;
   for (const off of [24, 48]) {
-    ctx.beginPath(); ctx.moveTo(18, 274 + off); ctx.lineTo(389, 500 + off * .55);
-    ctx.lineTo(652, 340 + off); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18, 290 + off); ctx.lineTo(468, 516 + off * .3);
+    ctx.lineTo(798, 358 + off); ctx.stroke();
   }
   // Rock strata + grass lip so the bottom reads unmistakably as ground edge.
   ctx.strokeStyle = "rgba(60,36,14,.45)"; ctx.lineWidth = 2.5;
-  for (const [y0, y1, y2] of [[452, 512, 442], [486, 526, 478]]) {
-    ctx.beginPath(); ctx.moveTo(18, y0); ctx.lineTo(389, y1);
-    ctx.lineTo(652, y2); ctx.stroke();
+  for (const [y0, y1, y2] of [[462, 520, 452], [496, 526, 488]]) {
+    ctx.beginPath(); ctx.moveTo(18, y0); ctx.lineTo(468, y1);
+    ctx.lineTo(798, y2); ctx.stroke();
   }
   ctx.strokeStyle = "#5d8a3c"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(18, 274); ctx.lineTo(389, 500);
-  ctx.lineTo(652, 340); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(18, 290); ctx.lineTo(468, 516);
+  ctx.lineTo(798, 358); ctx.stroke();
   // Clouds.
   ctx.fillStyle = "rgba(255,255,255,.85)";
-  for (const [x, y] of [[150, 92], [430, 78], [580, 104]]) {
+  for (const [x, y] of [[150, 88], [520, 76], [712, 100]]) {
     ctx.beginPath();
     ctx.ellipse(x, y, 34, 12, 0, 0, 7); ctx.ellipse(x + 24, y + 4, 26, 10, 0, 0, 7);
     ctx.ellipse(x - 26, y + 5, 24, 9, 0, 0, 7); ctx.fill();
   }
   ctx.restore();
-  rr(ctx, 12, 54, 644, 472, 14);
+  rr(ctx, 12, 54, 792, 472, 14);
   ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = 4; ctx.stroke();
 }
 function drawIsoBattle(ctx, state) {

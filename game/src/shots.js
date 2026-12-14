@@ -13,10 +13,10 @@ function stageBattle(seed) {
   // Heroes west of the river, spread in a neat formation; MARA holds the
   // bridge's west end. Screen positions are spaced so nothing overlaps.
   place(s.heroes[0], 4, 3, 16);            // MARA at the bridge
-  place(s.heroes[1], 4, 5, 15);            // TOMAS, south bank
-  place(s.heroes[2], 1, 1, 12);            // INES, high ground north-west
-  place(s.heroes[3], 2, 5, 19);            // PIOTR, shield up
-  place(s.heroes[4], 0, 5, 11);            // WREN, far west
+  place(s.heroes[1], 2, 6, 15);            // TOMAS, south-west bank
+  place(s.heroes[2], 2, 1, 12);            // INES, high ground north-west
+  place(s.heroes[3], 0, 5, 19);            // PIOTR, shield up, far west
+  place(s.heroes[4], 1, 3, 11);            // WREN, west field
   s.heroes[3].shield = 6;
   s.selectedId = s.heroes[0].id;
   s.cursor = { x: 5, y: 3 };               // the bridge itself
@@ -31,21 +31,21 @@ function stageBattle(seed) {
   });
   place(s.enemies[0], 6, 3, 18);           // Sister Vane, bridge east end
   place(s.enemies[1], 10, 1, 17);          // Captain Odo Brine, far east
-  place(s.enemies[2], 7, 6, 19);           // Brother Cinder, south-east
+  place(s.enemies[2], 8, 6, 19);           // Brother Cinder, south-east
   [32, 17, 26].forEach((specId, i) => {
     const e = s.enemies[3 + i], spec = ENEMIES[specId];
     e.name = spec.name; e.short = spec.name.split(" ").slice(-1)[0].toUpperCase();
     e.title = spec.kind; e.shape = spec.shape; e.color = spec.color; e.range = spec.range;
   });
-  place(s.enemies[3], 7, 2, 12);
-  place(s.enemies[4], 10, 5, 9);
-  place(s.enemies[5], 9, 2, 14);
+  place(s.enemies[3], 8, 2, 12);
+  place(s.enemies[4], 10, 6, 9);
+  place(s.enemies[5], 9, 4, 14);
   for (const e of s.enemies) setIntent(s, e);
   s.enemies[0].next = { x: 4, y: 3, verb: "STRIKES" };
   s.enemies[0].then = { x: 6, y: 4, verb: "STEPS TO" };
   s.enemies[1].next = { x: 1, y: 1, verb: "SHOOTS" };
   s.enemies[1].then = { x: 9, y: 1, verb: "STEPS TO" };
-  s.enemies[2].next = { x: 4, y: 5, verb: "STRIKES" };
+  s.enemies[2].next = { x: 2, y: 6, verb: "STRIKES" };
   s.enemies[2].then = { x: 7, y: 5, verb: "STEPS TO" };
   // Arrows hanging frozen: one over the river, lanes to marked tiles.
   s.projectiles = [
@@ -67,10 +67,10 @@ function stageBattle(seed) {
   s.bells = [
     { x: 3, y: 0, rung: false, n: 1 },
     { x: 8, y: 0, rung: false, n: 2 },
-    { x: 0, y: 0, rung: false, n: 3 },
+    { x: 0, y: 2, rung: false, n: 3 },
   ];
   ringBell(s, s.bells[2], s.heroes[4]);
-  s.plan = "PLAN: HOLD THE BRIDGE — SHOVE VANE BACK → BELL 2 IN 6 ORDERS · LOSE 0";
+  s.plan = "PLAN: HOLD THE BRIDGE → BELL 2 IN 6 ORDERS · LOSE 0";
   s.log = ["19 orders spent. 3 arrows hang frozen. 41 seconds left of 60."];
   return s;
 }
