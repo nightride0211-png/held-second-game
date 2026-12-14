@@ -3,7 +3,7 @@
 // 12 commanders, 96 relics, 48 hazards: all real rows the game reads.
 
 export const WORLD_RULE =
-  "Time is frozen — nothing moves until you give an order, then EVERYTHING moves one second: arrows fly, fire spreads, the tide rises, and every enemy steps toward the tile it has already marked.";
+  "Time is frozen — nothing moves until you give an order, then EVERYTHING moves one second: fire spreads, the tide rises, and every enemy steps toward the tile it has already marked.";
 
 export const DISTRICTS = [
   ["Bellhaven Quay", "Tide takes the lowest pier row every 8 seconds", 3, "#0e7c86"],

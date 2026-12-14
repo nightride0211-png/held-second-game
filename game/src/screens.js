@@ -93,7 +93,7 @@ export function renderMissions(ctx, state) {
   txt(ctx, "Pick a mission: 60 orders, ring the bells or defeat the Tide Court force before the second hand completes its circle. M / Esc: back.",
     16, 596, 16, INK);
   drawNumberStrip(ctx);
-  txt(ctx, "Every mission: grid 11x8 · named commander · frozen arrows · fire · rising tide", W / 2, 690, 16, INK, "center");
+  txt(ctx, "Every mission: grid 11x8 · named commander · marked tiles · fire · rising tide", W / 2, 690, 16, INK, "center");
 }
 
 export function renderAudit(ctx, state) {

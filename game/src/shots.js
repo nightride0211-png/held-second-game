@@ -1,5 +1,5 @@
 // shots.js — deterministic staged states of the real game for screenshots.
-// ?shot=1..4&seed=14 places real units, arrows, fire and intents; nothing is
+// ?shot=1..4&seed=14 places real units, fire and intents; nothing is
 // composited, every pixel is the game's own render of a legal position.
 
 import { newGame, tileAt, setIntent, ringBell } from "./world.js";
@@ -47,13 +47,9 @@ function stageBattle(seed) {
   s.enemies[1].then = { x: 9, y: 1, verb: "STEPS TO" };
   s.enemies[2].next = { x: 2, y: 6, verb: "STRIKES" };
   s.enemies[2].then = { x: 7, y: 5, verb: "STEPS TO" };
-  // Arrows hanging frozen high in open sky over empty tiles, so no shaft,
-  // trail or ring ever crosses a face or a name plate.
-  s.projectiles = [
-    { x: 5, y: 0, dx: 0, dy: 1, damage: 3, owner: s.enemies[1], ownerName: "Captain Odo Brine", color: "#5e548e", frozen: true, spent: false },
-    { x: 7, y: 0, dx: -1, dy: 0, damage: 3, owner: s.enemies[4], ownerName: "Court Archer", color: "#8c2f39", frozen: true, spent: false },
-    { x: 9, y: 0, dx: -1, dy: 0, damage: 3, owner: s.enemies[3], ownerName: "Court Archer", color: "#b23a2e", frozen: true, spent: false },
-  ];
+  // No arrows on the field: the held second reads through the clock,
+  // bells, tide, fire and the marked ground diamonds.
+  s.projectiles = [];
   // Sparse edge props only, so the field stays neat: clear the random
   // scatter first, then one burning crate east of the river, a stall and
   // roofs at the corners.
@@ -72,7 +68,7 @@ function stageBattle(seed) {
   ];
   ringBell(s, s.bells[2], s.heroes[4]);
   s.plan = "PLAN: HOLD THE BRIDGE → BELL 2 IN 6 ORDERS · LOSE 0";
-  s.log = ["19 orders spent. 3 arrows hang frozen. 41 seconds left of 60."];
+  s.log = ["19 orders spent. The second is held. 41 seconds left of 60."];
   return s;
 }
 

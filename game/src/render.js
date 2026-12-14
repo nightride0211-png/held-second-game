@@ -1,5 +1,5 @@
 // render.js — draws the frozen battlefield: board, units, marked tiles,
-// frozen arrows, the clock, intents, ability bar and giant scale numbers.
+// the clock, intents, ability bar and giant scale numbers.
 
 import { COLS, ROWS, tileAt, unitAt, selected, moveTiles, threatenedTiles, turnOrder } from "./world.js";
 import { ORDERS, COUNTS, WORLD_RULE } from "./data.js";
@@ -164,19 +164,6 @@ function drawMarksAndMoves(ctx, state) {
   ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.strokeRect(px + 6, py + 6, t - 12, t - 12);
 }
 
-function drawArrow(ctx, x1, y1, x2, y2, color, width, dashed) {
-  const a = Math.atan2(y2 - y1, x2 - x1);
-  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
-  ctx.lineCap = "round"; if (dashed) ctx.setLineDash([7, 6]);
-  ctx.beginPath(); ctx.moveTo(x1, y1);
-  ctx.quadraticCurveTo((x1 + x2) / 2, Math.min(y1, y2) - 26, x2, y2); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(x2, y2);
-  ctx.lineTo(x2 - Math.cos(a - .45) * 17, y2 - Math.sin(a - .45) * 17);
-  ctx.lineTo(x2 - Math.cos(a + .45) * 17, y2 - Math.sin(a + .45) * 17);
-  ctx.closePath(); ctx.fill(); ctx.restore();
-}
-
 const intentLabels = [];
 function drawIntentArrows(ctx, state) {
   intentLabels.length = 0;
@@ -188,26 +175,6 @@ function drawIntentArrows(ctx, state) {
     const to = tileCenter(e.next.x, e.next.y);
     ctx.save(); ctx.strokeStyle = "#c1272d"; ctx.lineWidth = 3.5;
     ctx.strokeRect(to.x - 20, to.y - 8, 40, 16); ctx.restore();
-  }
-  // Frozen arrows hanging high above heads, motion trail behind, no lane
-  // lines crossing figures.
-  for (const p of state.projectiles) {
-    const c = tileCenter(p.x, p.y), ay = c.y - 78;
-    ctx.save(); ctx.translate(c.x, ay); ctx.rotate(Math.atan2(p.dy, p.dx));
-    ctx.strokeStyle = "rgba(193,39,45,.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
-    for (const off of [-9, 0, 9]) {
-      ctx.beginPath(); ctx.moveTo(-58, off); ctx.lineTo(-40, off); ctx.stroke();
-    }
-    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); ctx.stroke();
-    ctx.fillStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(13, -7); ctx.lineTo(13, 7); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(-36, -9); ctx.lineTo(-32, 0); ctx.lineTo(-36, 9); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    if (p.frozen) {
-      txt(ctx, "\u2744", c.x + 20, ay - 20, 15, "#075985", "center");
-      ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(c.x, ay, 22, 0, 7); ctx.stroke();
-    }
   }
 }
 
@@ -362,7 +329,7 @@ function drawRightPanel(ctx, state) {
   rr(ctx, x + 12, y + 150, w - 24, 64, 10); ctx.fillStyle = "#17233b"; ctx.fill();
   wrap(ctx, "“" + WORLD_RULE + "”", x + 24, y + 163, w - 48, 13.5, "#ffe9a8", 16, 700);
   // Numbered cause-effect chain, drawn.
-  const chain = [["1", "YOU ORDER"], ["2", "ARROWS FLY"], ["3", "FIRE SPREADS"], ["4", "TIDE RISES"]];
+  const chain = [["1", "YOU ORDER"], ["2", "TIME MOVES"], ["3", "FIRE SPREADS"], ["4", "TIDE RISES"]];
   chain.forEach(([n, label], i) => {
     const cx = x + 12 + i * 111;
     rr(ctx, cx, y + 222, 101, 42, 10);
@@ -387,7 +354,7 @@ function drawRightPanel(ctx, state) {
   });
   // One-line plan with measured payoff.
   rr(ctx, x + 12, y + 418, w - 24, 38, 10); ctx.fillStyle = "#14532d"; ctx.fill();
-  txt(ctx, state.plan || "PLAN: ring the bells, shove foes into their own arrows, lose nobody.",
+  txt(ctx, state.plan || "PLAN: ring the bells, hold the bridge, lose nobody.",
     x + w / 2, y + 438, 12.5, "#ffffff", "center");
 }
 
@@ -399,7 +366,7 @@ function drawThreatPanel(ctx, state) {
   const marks = threatenedTiles(state);
   const stats = [
     [`${marks.length}`, "TILES MARKED", RED],
-    [`${state.projectiles.length}`, "ARROWS IN FLIGHT", "#7c2d12"],
+    [`${state.orders}`, "ORDERS SPENT", "#7c2d12"],
     [`${state.secondsLeft}`, "SECONDS LEFT", INK],
     [`${state.enemies.filter((e) => e.alive).length}`, "FOES TO DEFEAT", "#5b21b6"],
   ];
@@ -459,7 +426,7 @@ export function drawFooter(ctx, state) {
     16, 684, 16, INK);
   txt(ctx, state.log[0] || "", 16, 706, 14.5, "#5b4a2f");
   const standing = state.heroes.filter((h) => h.alive).length;
-  txt(ctx, `TALLY: ${standing}/5 soldiers standing · ${state.bellsRung}/${state.bells.length} bells rung · ${state.projectiles.length} arrows frozen · ${state.secondsLeft} of 60 seconds left`,
+  txt(ctx, `TALLY: ${standing}/5 soldiers standing · ${state.bellsRung}/${state.bells.length} bells rung · ${state.orders} orders spent · ${state.secondsLeft} of 60 seconds left`,
     W - 16, 706, 13.5, "#14532d", "right");
 }
 
@@ -976,30 +943,8 @@ function drawIsoBattle(ctx, state) {
       ctx.restore();
     }
   }
-  // Frozen arrows hanging high above every head, in open sky, with a
-  // motion trail behind them. No lane lines: nothing crosses a face,
-  // a name plate, or a label.
-  for (const p of state.projectiles) {
-    const c = isoC(state, p.x, p.y), ay = c.y - 118;
-    ctx.save(); ctx.translate(c.x, ay); ctx.rotate(Math.atan2((p.dx + p.dy) * ISO.hh, (p.dx - p.dy) * ISO.hw));
-    ctx.strokeStyle = "rgba(193,39,45,.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
-    for (const off of [-10, 0, 10]) {
-      ctx.beginPath(); ctx.moveTo(-64, off); ctx.lineTo(-46, off); ctx.stroke();
-    }
-    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(20, 0); ctx.stroke();
-    ctx.fillStyle = "#e5e7eb"; ctx.beginPath();
-    ctx.moveTo(36, 0); ctx.lineTo(18, -8); ctx.lineTo(18, 8); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#5b3a1e"; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = RED; ctx.beginPath();
-    ctx.moveTo(-30, 0); ctx.lineTo(-44, -10); ctx.lineTo(-39, 0); ctx.lineTo(-44, 10);
-    ctx.closePath(); ctx.fill(); ctx.restore();
-    if (p.frozen) {
-      txt(ctx, "\u2744", c.x + 22, ay - 22, 17, "#075985", "center");
-      ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(c.x, ay, 23, 0, 7); ctx.stroke();
-    }
-  }
+  // No arrows drawn on the battlefield: nothing crosses a face, a
+  // name plate, or a label.
   // Name+HP plates above heads with a clear gap, so no text ever sits
   // on a face. Minor foes get a slim HP bar above the head instead.
   for (const { u, at } of plates) {
